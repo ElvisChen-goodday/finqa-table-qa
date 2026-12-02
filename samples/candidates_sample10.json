@@ -1,0 +1,625 @@
+[
+ {
+  "id": "V/2008/page_17.pdf-1",
+  "q": "what is the average payment volume per transaction for american express?",
+  "need": [
+   637.0
+  ],
+  "cands": [
+   {
+    "val": 637.0,
+    "ctx": "american express | Payments Volume  (billions) $2,457 = 637",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 647.0,
+    "ctx": "american express | Total Volume  (billions)<i></i> $3,822 = 647",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 86.0,
+    "ctx": "american express | <i></i> Cards  (millions) 1,592 = 86",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 5.0,
+    "ctx": "american express | Total Transactions  (billions) 50.3<i></i> = 5.0",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 55.0,
+    "ctx": "jcb | Payments Volume  (billions) $2,457 = 55",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 102.0,
+    "ctx": "discover | Payments Volume  (billions) $2,457 = 102",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   },
+   {
+    "val": 3822.0,
+    "ctx": "visa inc. ( 1 ) | Total Volume  (billions)<i></i> $3,822 = $ 3822",
+    "kind": "table",
+    "addr": "",
+    "aid": "A7"
+   },
+   {
+    "val": 30.0,
+    "ctx": "diners club | Total Volume  (billions)<i></i> $3,822 = 30",
+    "kind": "table",
+    "addr": "",
+    "aid": "A8"
+   }
+  ]
+ },
+ {
+  "id": "C/2017/page_328.pdf-1",
+  "q": "what was the percentage cumulative total return for the five year period ended 31-dec-2017 of citi common stock?",
+  "need": [
+   193.5
+  ],
+  "cands": [
+   {
+    "val": 193.5,
+    "ctx": "31-dec-2017 | CITI 100.0 = 193.5",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 100.0,
+    "ctx": "the graph and table assume that $ 100 was invested on december 31 , 2012 in citi 2019s common stock , the s&p 500 index and the s&p financial index , ",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A2"
+   },
+   {
+    "val": 500.0,
+    "ctx": "the graph and table assume that $ 100 was invested on december 31 , 2012 in citi 2019s common stock , the s&p 500 index and the s&p financial index , ",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A3"
+   },
+   {
+    "val": 230.9,
+    "ctx": "31-dec-2017 | S&P FINANCIALS 100.0 = 230.9",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 208.1,
+    "ctx": "31-dec-2017 | S&P 500 100.0 = 208.1",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 150.5,
+    "ctx": "31-dec-2014 | S&P 500 100.0 = 150.5",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   }
+  ]
+ },
+ {
+  "id": "DVN/2007/page_58.pdf-2",
+  "q": "what percentage of the total oil and gas mmboe comes from canada?",
+  "need": [
+   60.0,
+   243.0
+  ],
+  "cands": [
+   {
+    "val": 60.0,
+    "ctx": "canada | Total   (MMBoe) 140 = 60",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 243.0,
+    "ctx": "total | Total   (MMBoe) 140 = 243",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 198.0,
+    "ctx": "canada | Gas   (Bcf) 626 = 198",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 66.0,
+    "ctx": "total | Oil   (MMBbls) 12 = 66",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 23.0,
+    "ctx": "canada | Oil   (MMBbls) 12 = 23",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 894.0,
+    "ctx": "total | Gas   (Bcf) 626 = 894",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   },
+   {
+    "val": 4.0,
+    "ctx": "canada | NGLs   (MMBbls) 23 = 4",
+    "kind": "table",
+    "addr": "",
+    "aid": "A7"
+   },
+   {
+    "val": 240.0,
+    "ctx": "we estimate that our combined 2008 oil , gas and ngl production will total approximately 240 to 247 mmboe .",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A8"
+   }
+  ]
+ },
+ {
+  "id": "ETR/2011/page_341.pdf-3",
+  "q": "in 2010 what was the net change in net revenue in millions",
+  "need": [
+   0.3,
+   18.9
+  ],
+  "cands": [
+   {
+    "val": 536.7,
+    "ctx": "2009 net revenue | Amount (In Millions) $536.7 = $ 536.7",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 555.3,
+    "ctx": "2010 net revenue | Amount (In Millions) $536.7 = $ 555.3",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 0.3,
+    "ctx": "other | Amount (In Millions) $536.7 = -0.3 ( 0.3 )",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 18.9,
+    "ctx": "volume/weather | Amount (In Millions) $536.7 = 18.9",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 23.5,
+    "ctx": "gross operating revenues , fuel and purchased power expenses , and other regulatory charges ( credits ) gross operating revenues increased primarily d",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A5"
+   },
+   {
+    "val": 3.9,
+    "ctx": "the decrease was partially offset by an increase of $ 3.9 million in legal expenses due to the deferral in 2010 of certain litigation expenses in acco",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A6"
+   },
+   {
+    "val": 4.9,
+    "ctx": "and the sale of $ 4.9 million of surplus oil inventory .",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A7"
+   },
+   {
+    "val": 5.4,
+    "ctx": "other income statement variances 2011 compared to 2010 other operation and maintenance expenses decreased primarily due to : a $ 5.4 million decrease ",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A8"
+   }
+  ]
+ },
+ {
+  "id": "ETR/2004/page_213.pdf-2",
+  "q": "what are the deferred fuel cost revisions as a percentage of the increase in fuel cost recovery revenues?",
+  "need": [
+   59.1,
+   98.0
+  ],
+  "cands": [
+   {
+    "val": 59.1,
+    "ctx": "deferred fuel cost revisions | (In Millions) $922.9 = 59.1",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 16.2,
+    "ctx": "volume | (In Millions) $922.9 = -16.2 ( 16.2 )",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 8.9,
+    "ctx": "other | (In Millions) $922.9 = 8.9",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 922.9,
+    "ctx": "2002 net revenue | (In Millions) $922.9 = $ 922.9",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 973.7,
+    "ctx": "2003 net revenue | (In Millions) $922.9 = $ 973.7",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 9.2,
+    "ctx": "vidalia settlement | (In Millions) $922.9 = -9.2 ( 9.2 )",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   },
+   {
+    "val": 98.0,
+    "ctx": "management's financial discussion and analysis gross operating revenues , fuel and purchased power expenses , and other regulatory credits gross opera",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A7"
+   },
+   {
+    "val": 31.9,
+    "ctx": "the increase was partially offset by the following : 2022 a decrease of $ 31.9 million in the price applied to unbilled sales , as discussed above ;",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A8"
+   }
+  ]
+ },
+ {
+  "id": "PM/2017/page_38.pdf-1",
+  "q": "what was the change in millions of operating income from 2016 to 2017?",
+  "need": [
+   10815.0,
+   11503.0
+  ],
+  "cands": [
+   {
+    "val": 11503.0,
+    "ctx": "operating income | For the Years Ended December 31, 2017 = 11503",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 688.0,
+    "ctx": "operating income | $ = 688",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 10815.0,
+    "ctx": "operating income | Variance 2016 = 10815",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 6.4,
+    "ctx": "operating income | % = 6.4% ( 6.4 % )",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 570.0,
+    "ctx": "operating income increased by $ 688 million , due primarily to : 2022 price increases ( $ 1.4 billion ) , partly offset by 2022 higher marketing , adm",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A5"
+   },
+   {
+    "val": 157.0,
+    "ctx": "operating income increased by $ 688 million , due primarily to : 2022 price increases ( $ 1.4 billion ) , partly offset by 2022 higher marketing , adm",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A6"
+   },
+   {
+    "val": 1.4,
+    "ctx": "operating income increased by $ 688 million , due primarily to : 2022 price increases ( $ 1.4 billion ) , partly offset by 2022 higher marketing , adm",
+    "kind": "text",
+    "addr": "text",
+    "aid": "A7"
+   }
+  ]
+ },
+ {
+  "id": "JPM/2008/page_85.pdf-3",
+  "q": "what was jpmorgan chase & co's common equity tier 1 ( cet1 ) ratio in 2008?",
+  "need": [
+   136104.0,
+   1244659.0
+  ],
+  "cands": [
+   {
+    "val": 136104.0,
+    "ctx": "total tier 1capital ( a ) | 2008 $136,104 = $ 136104",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 1244659.0,
+    "ctx": "risk-weighted assets | 2008 $136,104 = $ 1244659",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 48616.0,
+    "ctx": "total tier 2 capital | 2008 $136,104 = 48616",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 1966895.0,
+    "ctx": "total adjusted average assets | 2008 $136,104 = 1966895",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 184720.0,
+    "ctx": "total capital | 2008 $136,104 = $ 184720",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 1051879.0,
+    "ctx": "risk-weighted assets | 2007 $88,746 = $ 1051879",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   },
+   {
+    "val": 88746.0,
+    "ctx": "total tier 1capital ( a ) | 2007 $88,746 = $ 88746",
+    "kind": "table",
+    "addr": "",
+    "aid": "A7"
+   },
+   {
+    "val": 132242.0,
+    "ctx": "total capital | 2007 $88,746 = $ 132242",
+    "kind": "table",
+    "addr": "",
+    "aid": "A8"
+   }
+  ]
+ },
+ {
+  "id": "PNC/2013/page_207.pdf-1",
+  "q": "at the end of 2014 , the notional value of derivatives designated as hedging instruments under gaap was what percent of the fair value?",
+  "need": [
+   1189.0,
+   36197.0
+  ],
+  "cands": [
+   {
+    "val": 29270.0,
+    "ctx": "derivatives designated as hedging instruments under gaap | Notional/ContractAmount = $ 29270",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 364.0,
+    "ctx": "derivatives designated as hedging instruments under gaap | LiabilityFairValue (b) = $ 364",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 152.0,
+    "ctx": "derivatives designated as hedging instruments under gaap | LiabilityFairValue (b) = $ 152",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 1872.0,
+    "ctx": "derivatives designated as hedging instruments under gaap | AssetFairValue (a) = $ 1872",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 3934.0,
+    "ctx": "total gross derivatives | LiabilityFairValue (b) = $ 3934",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 6610.0,
+    "ctx": "total gross derivatives | LiabilityFairValue (b) = $ 6610",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   },
+   {
+    "val": 8568.0,
+    "ctx": "total gross derivatives | AssetFairValue (a) = $ 8568",
+    "kind": "table",
+    "addr": "",
+    "aid": "A7"
+   },
+   {
+    "val": 366356.0,
+    "ctx": "total gross derivatives | Notional/ContractAmount = $ 366356",
+    "kind": "table",
+    "addr": "",
+    "aid": "A8"
+   }
+  ]
+ },
+ {
+  "id": "CME/2017/page_97.pdf-5",
+  "q": "what was the increase in class a common stock issued and outstanding between years , in thousands?",
+  "need": [
+   338240.0,
+   339235.0
+  ],
+  "cands": [
+   {
+    "val": 339235.0,
+    "ctx": "class a common stock issued and outstanding | December 31, 2017 = 339235",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 1000000.0,
+    "ctx": "class a common stock authorized | December 31, 2017 = 1000000",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 338240.0,
+    "ctx": "class a common stock issued and outstanding | 2016 = 338240",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 1.3,
+    "ctx": "class b-3 common stock authorized issued and outstanding | December 31, 2017 = 1.3",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 0.8,
+    "ctx": "class b-2 common stock authorized issued and outstanding | December 31, 2017 = 0.8",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 0.6,
+    "ctx": "class b-1 common stock authorized issued and outstanding | 2016 = 0.6",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   }
+  ]
+ },
+ {
+  "id": "PNC/2013/page_62.pdf-2",
+  "q": "in millions what was total residential mortgages balance for 2013 and 2012?",
+  "need": [
+   1356.0,
+   2220.0
+  ],
+  "cands": [
+   {
+    "val": 2220.0,
+    "ctx": "total residential mortgages | December 312012 $772 = 2220",
+    "kind": "table",
+    "addr": "",
+    "aid": "A1"
+   },
+   {
+    "val": 1356.0,
+    "ctx": "total residential mortgages | December 312013 $586 = 1356",
+    "kind": "table",
+    "addr": "",
+    "aid": "A2"
+   },
+   {
+    "val": 124.0,
+    "ctx": "residential mortgages at lower of cost or fair value | December 312012 $772 = 124",
+    "kind": "table",
+    "addr": "",
+    "aid": "A3"
+   },
+   {
+    "val": 2096.0,
+    "ctx": "residential mortgages at fair value | December 312012 $772 = 2096",
+    "kind": "table",
+    "addr": "",
+    "aid": "A4"
+   },
+   {
+    "val": 3693.0,
+    "ctx": "total | December 312012 $772 = $ 3693",
+    "kind": "table",
+    "addr": "",
+    "aid": "A5"
+   },
+   {
+    "val": 2255.0,
+    "ctx": "total | December 312013 $586 = $ 2255",
+    "kind": "table",
+    "addr": "",
+    "aid": "A6"
+   },
+   {
+    "val": 41.0,
+    "ctx": "residential mortgages at lower of cost or fair value | December 312013 $586 = 41",
+    "kind": "table",
+    "addr": "",
+    "aid": "A7"
+   },
+   {
+    "val": 1315.0,
+    "ctx": "residential mortgages at fair value | December 312013 $586 = 1315",
+    "kind": "table",
+    "addr": "",
+    "aid": "A8"
+   }
+  ]
+ }
+]

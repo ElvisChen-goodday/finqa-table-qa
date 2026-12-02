@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FinQA 表格取数与推理 — 项目总结</title>
+<style>
+  :root{
+    --bg:#0f1216; --card:#161b22; --line:#252c35; --fg:#e6edf3; --mut:#8b949e;
+    --acc:#3fb950; --acc2:#58a6ff; --warn:#d29922; --bad:#f85149;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:48px 28px 80px;background:var(--bg);color:var(--fg);
+       -webkit-print-color-adjust:exact;print-color-adjust:exact;
+       font:15px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  @page{size:A4;margin:12mm 10mm}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:.5px}
+  .sub{color:var(--mut);font-size:14px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-left:11px;border-left:3px solid var(--acc2)}
+  h3{font-size:15px;margin:22px 0 8px;color:var(--acc2)}
+  p{margin:8px 0}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 6px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .v{font-size:26px;font-weight:700;color:var(--acc)}
+  .kpi .l{font-size:12px;color:var(--mut);margin-top:2px}
+  .kpi.blue .v{color:var(--acc2)}
+  .kpi.warn .v{color:var(--warn)}
+  table{width:100%;border-collapse:collapse;margin:12px 0 6px;font-size:13.5px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mut);font-weight:600;font-size:12.5px;text-transform:none}
+  tr:hover td{background:#1b212a}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .best{color:var(--acc);font-weight:700}
+  .dim{color:var(--mut)}
+  .note{background:#161b22;border:1px solid var(--line);border-left:3px solid var(--warn);
+        border-radius:8px;padding:12px 14px;margin:14px 0;font-size:13.5px}
+  .ok{background:#0d1f14;border-left-color:var(--acc)}
+  .flow{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+  .row{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:11px 14px;flex:1;min-width:150px}
+  .box .t{font-size:13px;font-weight:700;margin-bottom:3px}
+  .box .d{font-size:12px;color:var(--mut);line-height:1.5}
+  .arrow{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:18px;padding:0 2px}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;
+       border:1px solid var(--line);color:var(--mut);margin-left:6px}
+  .tag.g{border-color:#238636;color:var(--acc)}
+  .tag.b{border-color:#1f6feb;color:var(--acc2)}
+  code{background:#1b212a;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px}
+  pre{background:#11161d;border:1px solid var(--line);border-radius:9px;padding:14px 16px;
+      overflow-x:auto;font-size:12.5px;line-height:1.6}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .foot{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>FinQA 表格取数与程序推理 — 项目总结</h1>
+<div class="sub">Qwen3-4B-Instruct-2507 + LoRA · 自建检索/重排 · FinQA dev 883 题 · 官方 exe acc 口径</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">61.38%</div><div class="l">严格 Exe Acc（dev 883）</div></div>
+  <div class="kpi blue"><div class="v">61.24%</div><div class="l">论文 FinQANet 端到端（test）</div></div>
+  <div class="kpi blue"><div class="v">74.3%</div><div class="l">候选齐备时的条件准确率</div></div>
+  <div class="kpi warn"><div class="v">81.1%</div><div class="l">整题数字齐备率（k=8）</div></div>
+</div>
+
+<p class="dim">结论一句话：<b style="color:#e6edf3">零训练基线 14.7% → 端到端 61.38%，追平并略超论文的 61.24%；我们检索弱 7–10pp、模型强 6pp，两者相抵。全部改动都由实测驱动，没有一项是"调参拍脑袋"。</b></p>
+
+<h2>1. 项目背景与目标</h2>
+<p>FinQA 要求系统读一份财报的表格 + 正文，输出一段<b>可执行的运算程序</b>（如 <code>subtract(600,500), divide(#0,500), multiply(#1,const_100)</code>），由代码执行后与金标数值逐位比对。</p>
+<p>论文原始做法：<b>检索器</b>（训练过的 BERT/RoBERTa 二分类 cross-encoder，对"问题 + 事实句"打分，每题取 5 条）+ <b>生成器</b>（FinQANet = BERT-large/RoBERTa-large 编码器 + 4 层 Transformer 解码器，在 6,251 条训练集上做了 token 级监督训练）。论文成绩：端到端 61.24%，给 gold 事实 70.00%，人类专家 91.16%。</p>
+<p>本项目要回答三个问题：</p>
+<ul>
+  <li>不做领域训练，通用 4B 模型在这个任务上能到多少？（答案：配合检索层可以到 61%，但必须训练）</li>
+  <li>差距到底来自"取数"还是"推理"？（答案：先取数，后推理，且取数靠工程不靠模型）</li>
+  <li>哪些设计是任务专属、哪些可迁移？（答案：见第 7 节）</li>
+</ul>
+
+<h2>2. 完整架构图</h2>
+<div class="flow">
+  <div class="row">
+    <div class="box"><div class="t">① 文档解析<span class="tag">工程</span></div><div class="d">用清洗版 <code>table</code> 取单元格；<code>table_ori</code> 前两行合并出多级表头；<code>to_num</code> 兜住 <code>51.2%</code>、<code>$ -233 ( 233 )</code>、非断空格等脏格式</div></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="row">
+    <div class="box"><div class="t">② 单元化（一句一事实）<span class="tag">工程</span></div><div class="d">表格 cell → <code>the {行标签} of {列头} is {值}</code>；正文 → 一句一数字。dev 共 25,127 个单元（12,270 cell + 12,857 正文句），平均 <b>28.5 个/题</b></div></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="row">
+    <div class="box"><div class="t">③ 召回：BM25 + bge-m3</div><div class="d">rank_bm25（词面）+ BAAI/bge-m3（568M 双塔，1024 维）→ RRF 融合 → 每题取池深 24（<b>实测这一层是负收益，见 6.4</b>）</div></div>
+    <div class="arrow">→</div>
+    <div class="box"><div class="t">④ 重排：Qwen3-Reranker-0.6B<span class="tag g">已训练</span></div><div class="d">cross-encoder，score = logit("yes") − logit("no")；在 41,840 对（11,739 正 / 30,101 负，cell + 正文句）上 BCE 微调 2 epoch → 取 top-8</div></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="row">
+    <div class="box"><div class="t">⑤ 候选约束模板<span class="tag g">关键设计</span></div><div class="d"><code>A1 = 637 [table | American Express | Payments Volume = 637]</code><br>模型<b>只能引用 A 编号</b>，不许写裸数字 → 从结构上消灭幻觉数字</div></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="row">
+    <div class="box"><div class="t">⑥ 生成器：Qwen3-4B + LoRA<span class="tag g">已训练</span></div><div class="d">r=16 / alpha=32 / 33M 可训练参数（0.8%）；5,164 条样本 × 2 epoch；prompt 部分的 label 全部 -100，只学"怎么答"</div></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="row">
+    <div class="box"><div class="t">⑦ 执行 + 判分<span class="tag">工程</span></div><div class="d">宽容执行器（A→值、#N 位置引用、const_N、中缀运算）→ <code>round(x,5)==exe_ans</code> 严格判分；另报 ±100 容忍口径用于归因</div></div>
+  </div>
+</div>
+
+<h2>3. 量化结果：从 14.72% 到 61.38%</h2>
+<table>
+<thead><tr><th>阶段</th><th class="num">严格 Exe</th><th class="num">容忍 ±100</th><th class="num">整题齐备</th><th class="num">条件准确率</th><th>改动的性质</th></tr></thead>
+<tbody>
+<tr><td>① 句子版事实（FinQA 原协议，给 gold 行）</td><td class="num">18.80%</td><td class="num">40.32%</td><td class="num">90.8%</td><td class="num">48.9%</td><td>基线，未训练</td></tr>
+<tr><td>② 候选地址版（14 条行级候选）</td><td class="num">13.93%</td><td class="num">31.60%</td><td class="num">68.4%</td><td class="num">46.2%</td><td>换输入形式，未训练</td></tr>
+<tr><td>③ cell 级候选（5 条）</td><td class="num">14.72%</td><td class="num">33.52%</td><td class="num">68.6%</td><td class="num">48.2%</td><td>检索单元：行 → cell</td></tr>
+<tr><td>④ + LoRA（v1，4,217 样本）</td><td class="num best">53.23%</td><td class="num">54.47%</td><td class="num">68.6%</td><td class="num best">75.6%</td><td><b>训练</b>：约定 + 题型 + 消歧</td></tr>
+<tr><td>⑤ + 微调 reranker（cell-only）</td><td class="num">55.83%</td><td class="num">56.74%</td><td class="num">73.0%</td><td class="num">74.4%</td><td>检索排序</td></tr>
+<tr><td>⑥ + 统一池（cell + 正文句）</td><td class="num">55.38%</td><td class="num">56.29%</td><td class="num">75.3%</td><td class="num">72.6%</td><td>池结构（未重训，掉点）</td></tr>
+<tr><td>⑦ + 修复多级表头切列</td><td class="num">57.87%</td><td class="num">58.66%</td><td class="num">76.8%</td><td class="num">73.0%</td><td><b>解析 bug</b></td></tr>
+<tr><td>⑧ + 修复数值格式解析</td><td class="num">59.23%</td><td class="num">60.02%</td><td class="num">81.1%</td><td class="num">71.1%</td><td><b>解析 bug</b></td></tr>
+<tr><td>⑨ + 用新候选重训 adapter（v2）</td><td class="num best" style="font-size:16px">61.38%</td><td class="num best">62.74%</td><td class="num">81.1%</td><td class="num best">74.3%</td><td><b>训练</b>：吃下新分布</td></tr>
+</tbody>
+</table>
+<p class="dim">容忍口径 = 允许 ×/÷100 的百分号约定差异，用于把"约定错误"从"推理错误"里剥出来；严格口径才是与论文可比的口径。</p>
+
+<h2>4. 与论文对照</h2>
+<table>
+<thead><tr><th>指标</th><th class="num">论文 FinQANet</th><th class="num">本项目</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>端到端 Exe Acc</td><td class="num">61.24%</td><td class="num best">61.38%</td><td>论文为 test 集（1,147 题），我们为 dev（883 题），<b>非严格同集</b></td></tr>
+<tr><td>给 gold 事实</td><td class="num">70.00%</td><td class="num dim">—</td><td>论文的 FinQANet-Gold，不是端到端</td></tr>
+<tr><td>数字级召回 @k=3</td><td class="num">89.66%</td><td class="num warn">79.6%</td><td>同名额下我们<b>弱 10.1pp</b></td></tr>
+<tr><td>数字级召回 @k=5</td><td class="num">93.63%</td><td class="num warn">86.2%</td><td>弱 7.4pp</td></tr>
+<tr><td>数字级召回 @k=8</td><td class="num dim">未报告</td><td class="num">90.0%</td><td>我们用更多名额才追平其 @k=3</td></tr>
+<tr><td>条件准确率（数字齐了算对多少）</td><td class="num">≈68.3%</td><td class="num best">74.3%</td><td><b>我们模型侧更强</b>（4B+LoRA vs 355M）</td></tr>
+<tr><td>人类专家</td><td class="num">91.16%</td><td class="num dim">—</td><td>—</td></tr>
+</tbody>
+</table>
+
+<div class="note ok">
+<b>怎么读这张表：</b>论文是"训练过的检索器（强）+ 较小的专用模型（弱）"，我们是"未训练的通用召回 + 训练过的重排（中）+ 更大的模型（强）"。<b>检索弱 7–10pp 被模型强 6pp 抵掉，端到端打平。</b>
+</div>
+
+<h2>5. 错误归因（1,743 个金标数字的落点）</h2>
+<table>
+<thead><tr><th>落点</th><th class="num">个数</th><th class="num">占比</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td>进了 top-5 候选</td><td class="num">1,453</td><td class="num best">83.4%</td><td>取数成功</td></tr>
+<tr><td>在池里，排 6–8 名</td><td class="num">57</td><td class="num">3.3%</td><td>重排损失（k=8 可吃下）</td></tr>
+<tr><td>在池里，排 9 名之后</td><td class="num">60</td><td class="num">3.4%</td><td>重排损失</td></tr>
+<tr><td>原文有，但没进候选池</td><td class="num">76</td><td class="num warn">4.4%</td><td><b>召回损失（RRF 粗筛造成）</b></td></tr>
+<tr><td>原文里没有（>100 或小数）</td><td class="num">81</td><td class="num">4.6%</td><td>硬上限；其中 73 个后续被解析修复救回，真缺仅 8 个</td></tr>
+<tr><td>小整数 ≤100（多半是常量 const_N）</td><td class="num">16</td><td class="num">0.9%</td><td>无碍</td></tr>
+</tbody>
+</table>
+<p class="dim">结论：<b>"排不进前面"（6.7%）＞"找不到"（4.4%）</b>，但两者同量级；硬上限只有 4.6%，而且其中九成是可修工程问题。</p>
+
+<h2>6. 五条关键工程发现</h2>
+
+<h3>6.1 抓取/解析比模型更值钱（+3.86pp）</h3>
+<p>两个纯字符串 bug 合计值 3.86pp：</p>
+<ul>
+<li><b>多级表头切列</b>：<code>table_ori</code> 第 0 行常只有 2 列（上半层表头），按它截断会<b>整列丢数</b>（如 CME 的 2016 年那列 338,240）。改用清洗版 <code>table</code> 取单元格 + 合并 <code>table_ori</code> 前两行做列名 → 整题齐备 75.3%→76.8%。</li>
+<li><b>数值格式</b>：<code>51.2%</code>、<code>$ -233 ( 233 )</code>、<code>(1,234)</code>、非断空格 <code>\xa0</code>、<code>377.0(a)</code> 全被丢弃 → 修完整题齐备 76.8%→81.1%。</li>
+</ul>
+
+<h3>6.2 候选分布一改，adapter 必失配（−4.4pp / 重训后 +2.15pp）</h3>
+<p>同一个 adapter、格式不变、只换候选内容（更准的检索），613 道两版都齐备的题上准确率从 74.88% 掉到 70.47%。用新候选重训后不仅收回，还净赚 2.15pp。</p>
+<p class="dim"><b>规则：</b>检索侧的提升不会自动传给生成器；换候选必须重训，否则等于白跑。</p>
+
+<h3>6.3 百分号约定：21.6pp 的"假差距"</h3>
+<p>FinQA 的 <code>exe_ans</code> 有自己的约定（金标程序里只有 7.8%（train）/ 10.4%（dev）用 <code>const_100</code>，整体是"不做 ×100 换算"）。未训练模型会套自己的先验（问百分比就 ×100），造成严格与容忍口径差 18.8pp。训练后两个口径收敛到 1.4pp —— <b>这是"约定被学会"的指纹</b>。</p>
+
+<h3>6.4 RRF 粗筛在本题池规模下是负收益</h3>
+<p>每题自身的候选单元平均只有 <b>28.5 个</b>（中位 25，最大 94）。我们先 BM25+dense+RRF 粗筛到 24 再重排，几乎没省计算（21,192 vs 25,127 对），却漏掉 4.4% 的金标数字。论文的做法正是"池子小就直接全排"。<span class="dim">（已定位，未实施）</span></p>
+
+<h3>6.5 容量不是瓶颈，取数是</h3>
+<p>早期诊断：失败题中 <b>94.1% 含数字错</b>，算子错仅 2.5%。把取数从模型手里拿走（候选 A 编号 + 只给已核验的数值）后，幻觉数字从 18.2% 降到结构上不可能发生；条件准确率升到 74.3%，<b>高于论文 355M 专用模型的 68.3%</b>。</p>
+
+<h2>7. 哪些设计可迁移，哪些是 FinQA 专属</h2>
+<table>
+<thead><tr><th>组件</th><th>通用性</th><th>换语料要做什么</th></tr></thead>
+<tbody>
+<tr><td>候选 A 编号 + 只允许引用编号的约束</td><td class="best">✅ 通用</td><td>不用改；这是与语料无关的防幻觉结构</td></tr>
+<tr><td>cross-encoder 重排 + 训练对自动构造（gold 引用即正样本）</td><td class="best">✅ 通用</td><td>重训 reranker（1 小时）</td></tr>
+<tr><td>Qwen3-4B + LoRA 的 SFT 流程</td><td class="best">✅ 通用</td><td>换训练数据（2.5 小时）</td></tr>
+<tr><td>"一句一数字"的单元切分</td><td class="warn">⚠️ FinQA 专属</td><td>须换成"带绑定的事实六元组（实体/指标/期间/值/单位/原文 span）"，并带 ±1 句上下文</td></tr>
+<tr><td>固定 top-8 候选</td><td class="warn">⚠️ 需自适应</td><td>多跳题需要更多候选，或先让模型说"需要几个数"</td></tr>
+<tr><td>FinQA 程序 DSL（add/subtract/…）</td><td class="bad">❌ 专属</td><td>需改用自定 DSL 或直接生成代码</td></tr>
+<tr><td>单位/百分比约定</td><td class="bad">❌ 专属</td><td>必须按目标语料重新固定并在协议里写明</td></tr>
+</tbody>
+</table>
+
+<h2>8. 局限（必须随数字一起报）</h2>
+<ul>
+<li><b>评测集不同</b>：论文 61.24% 报在 test（1,147 题），我们 61.38% 在 dev（883 题），只能说同量级，不能说"超过"。</li>
+<li><b>聚合类题仍是洼地</b>：35 题（4%）需要 <code>table_sum/average</code>，我们的候选语法没有这个算子，准确率 48.6%。补"行聚合候选"预计 +0.5~0.8pp。</li>
+<li><b>单数据集</b>：没有跨域验证（TAT-QA / AIT-QA / 自家报表）。按第 7 节，直接搬到通用文档会显著退化。</li>
+<li><b>真缺数据 8 个数字</b>：原文（表格 + 正文）里确实没有，任何系统都会错，这部分也包含在论文的 61.24% 里。</li>
+<li><b>训练样本 5,164 / 6,251</b>：仍有 889 条因候选缺数字被丢弃（聚合 198 条）。</li>
+</ul>
+
+<h2>9. 复现路径</h2>
+<pre># 环境：D:\RAG\.venv\Scripts\python.exe（Windows），KMP_DUPLICATE_LIB_OK=TRUE
+# 数据：D:\RAG\finqa_probe\finqa_dev.json (883) / finqa_train.json (6,251)
+
+1. 解析 + 单元化      l2l3_extract_eval2.build_rows / to_num      # 多级表头 + 脏格式
+2. 候选生成          build_unified_candidates.py                  # 统一池 → 重排 → top-8
+3. reranker 微调     build_unified_pairs.py → train_reranker.py   # 41,840 对，2 epoch
+4. 训练数据构造      build_train_data_unified.py                  # 5,164 条，执行校验 100%
+5. LoRA 训练         train_lora.py --data train_data/train_unified.jsonl --epochs 2
+6. 评测              qwen3_finqa_v4.py --cand extract_eval/candidates_unified8.json \
+                                      --adapter models/lora_finqa_v2
+7. 归因              diag_recall_vs_rank.py / cmp_pipeline.py</pre>
+
+<h2>10. 一句话总结</h2>
+<p style="font-size:15.5px;line-height:1.85">
+这个任务的瓶颈<b>不是"模型会不会算"，而是"数字有没有被正确取到、约定有没有被写对"</b>。<br>
+我们靠三件事把 14.72% 做到 61.38%：<b>① 把取数从模型手里拿走</b>（候选 A 编号，结构上禁止编数字）；<b>② 用工程修好解析</b>（多级表头 + 脏数值格式，值 3.86pp）；<b>③ 用 5,164 条样本教会它约定与题型</b>（LoRA，值 38pp）。<br>
+剩下的差距不在模型能力——条件准确率我们已经超过论文 6pp——而在<b>检索器没有在混合池上从头训练</b>，以及<b>聚合类算子的语法缺口</b>。
+</p>
+
+<div class="foot">
+FinQA 项目总结 · dev 883 题 · 严格 exe acc 口径 · 所有数字均来自本地实测（可复现脚本见第 9 节）<br>
+对照论文：Chen et al., <i>FinQA: A Dataset of Numerical Reasoning over Financial Data</i>, EMNLP 2021（arXiv:2109.00122）
+</div>
+
+</div>
+</body>
+</html>

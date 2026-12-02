@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+models/
+extract_eval/
+*.npy
+*.npz
+*.jsonl
+!samples/*.jsonl
+report/*.png
+*.log

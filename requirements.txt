@@ -1,0 +1,9 @@
+# FinQA table QA —— Qwen3-4B + LoRA 全链路
+# Python 3.11，单卡 16GB 实测
+torch>=2.4
+transformers>=4.44
+peft>=0.12
+sentence-transformers>=3.0
+FlagEmbedding>=1.2
+rank-bm25>=0.2.2
+numpy>=1.26
