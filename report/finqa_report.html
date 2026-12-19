@@ -61,16 +61,16 @@
 
 <div class="kpis">
   <div class="kpi"><div class="v">61.38%</div><div class="l">严格 Exe Acc（dev 883）</div></div>
-  <div class="kpi blue"><div class="v">61.24%</div><div class="l">论文 FinQANet 端到端（test）</div></div>
+  <div class="kpi blue"><div class="v">61.24%</div><div class="l">论文 FinQANet 端到端（dev 883）</div></div>
   <div class="kpi blue"><div class="v">74.3%</div><div class="l">候选齐备时的条件准确率</div></div>
   <div class="kpi warn"><div class="v">81.1%</div><div class="l">整题数字齐备率（k=8）</div></div>
 </div>
 
-<p class="dim">结论一句话：<b style="color:#e6edf3">零训练基线 14.7% → 端到端 61.38%，追平并略超论文的 61.24%；我们检索弱 7–10pp、模型强 6pp，两者相抵。全部改动都由实测驱动，没有一项是"调参拍脑袋"。</b></p>
+<p class="dim">结论一句话：<b style="color:#e6edf3">零训练基线 14.7% → 端到端 61.38%，与论文 FinQANet 的 61.24% 同档（同一 dev 883 集，+0.14pp，统计上无意义，不是“超过”）；我们检索弱 7–10pp、模型强 6pp，两者相抵。全部改动都由实测驱动，没有一项是"调参拍脑袋"。</b></p>
 
 <h2>1. 项目背景与目标</h2>
 <p>FinQA 要求系统读一份财报的表格 + 正文，输出一段<b>可执行的运算程序</b>（如 <code>subtract(600,500), divide(#0,500), multiply(#1,const_100)</code>），由代码执行后与金标数值逐位比对。</p>
-<p>论文原始做法：<b>检索器</b>（训练过的 BERT/RoBERTa 二分类 cross-encoder，对"问题 + 事实句"打分，每题取 5 条）+ <b>生成器</b>（FinQANet = BERT-large/RoBERTa-large 编码器 + 4 层 Transformer 解码器，在 6,251 条训练集上做了 token 级监督训练）。论文成绩：端到端 61.24%，给 gold 事实 70.00%，人类专家 91.16%。</p>
+<p>论文原始做法：<b>检索器</b>（训练过的 BERT/RoBERTa 二分类 cross-encoder，对"问题 + 事实句"打分，每题取 5 条）+ <b>生成器</b>（FinQANet = BERT-large/RoBERTa-large 编码器 + 4 层 Transformer 解码器，在 6,251 条训练集上做了 token 级监督训练）。论文成绩（同一 dev 883）：端到端 61.24%，给 gold 事实 70.00%，人类专家 91.16%；public test 巧合也是 61.24/58.86，摘要 65.05 是 private test。</p>
 <p>本项目要回答三个问题：</p>
 <ul>
   <li>不做领域训练，通用 4B 模型在这个任务上能到多少？（答案：配合检索层可以到 61%，但必须训练）</li>
@@ -103,13 +103,13 @@
   </div>
   <div class="arrow">↓</div>
   <div class="row">
-    <div class="box"><div class="t">⑦ 执行 + 判分<span class="tag">工程</span></div><div class="d">宽容执行器（A→值、#N 位置引用、const_N、中缀运算）→ <code>round(x,5)==exe_ans</code> 严格判分；另报 ±100 容忍口径用于归因</div></div>
+    <div class="box"><div class="t">⑦ 执行 + 判分<span class="tag">工程</span></div><div class="d">宽容执行器（A→值、#N 位置引用、const_N、中缀运算）→ <code>round(x,5)==exe_ans</code> 严格判分；另报容忍口径（×1/×100/0.01）用于归因</div></div>
   </div>
 </div>
 
 <h2>3. 量化结果：从 14.72% 到 61.38%</h2>
 <table>
-<thead><tr><th>阶段</th><th class="num">严格 Exe</th><th class="num">容忍 ±100</th><th class="num">整题齐备</th><th class="num">条件准确率</th><th>改动的性质</th></tr></thead>
+<thead><tr><th>阶段</th><th class="num">严格 Exe</th><th class="num">容忍（×1/×100/0.01）</th><th class="num">整题齐备</th><th class="num">条件准确率</th><th>改动的性质</th></tr></thead>
 <tbody>
 <tr><td>① 句子版事实（FinQA 原协议，给 gold 行）</td><td class="num">18.80%</td><td class="num">40.32%</td><td class="num">90.8%</td><td class="num">48.9%</td><td>基线，未训练</td></tr>
 <tr><td>② 候选地址版（14 条行级候选）</td><td class="num">13.93%</td><td class="num">31.60%</td><td class="num">68.4%</td><td class="num">46.2%</td><td>换输入形式，未训练</td></tr>
@@ -122,18 +122,18 @@
 <tr><td>⑨ + 用新候选重训 adapter（v2）</td><td class="num best" style="font-size:16px">61.38%</td><td class="num best">62.74%</td><td class="num">81.1%</td><td class="num best">74.3%</td><td><b>训练</b>：吃下新分布</td></tr>
 </tbody>
 </table>
-<p class="dim">容忍口径 = 允许 ×/÷100 的百分号约定差异，用于把"约定错误"从"推理错误"里剥出来；严格口径才是与论文可比的口径。</p>
+<p class="dim">容忍口径 = 预测值与 gold 在因子 f∈{1, 100, 0.01} 之一、相对误差 1e-4 内命中（吸收百分号约定差异，不是 ±100 绝对误差）；严格口径才是与论文可比的口径。条件准确率含容忍为 74.3%（532/716），仅严格为 71.9%（515/716）。</p>
 
 <h2>4. 与论文对照</h2>
 <table>
 <thead><tr><th>指标</th><th class="num">论文 FinQANet</th><th class="num">本项目</th><th>说明</th></tr></thead>
 <tbody>
-<tr><td>端到端 Exe Acc</td><td class="num">61.24%</td><td class="num best">61.38%</td><td>论文为 test 集（1,147 题），我们为 dev（883 题），<b>非严格同集</b></td></tr>
+<tr><td>端到端 Exe Acc</td><td class="num">61.24%</td><td class="num best">61.38%</td><td>同为 FinQA dev 883（论文 61.24/58.86；public test 巧合也是 61.24/58.86，摘要 65.05 为 private test）</td></tr>
 <tr><td>给 gold 事实</td><td class="num">70.00%</td><td class="num dim">—</td><td>论文的 FinQANet-Gold，不是端到端</td></tr>
 <tr><td>数字级召回 @k=3</td><td class="num">89.66%</td><td class="num warn">79.6%</td><td>同名额下我们<b>弱 10.1pp</b></td></tr>
 <tr><td>数字级召回 @k=5</td><td class="num">93.63%</td><td class="num warn">86.2%</td><td>弱 7.4pp</td></tr>
 <tr><td>数字级召回 @k=8</td><td class="num dim">未报告</td><td class="num">90.0%</td><td>我们用更多名额才追平其 @k=3</td></tr>
-<tr><td>条件准确率（数字齐了算对多少）</td><td class="num">≈68.3%</td><td class="num best">74.3%</td><td><b>我们模型侧更强</b>（4B+LoRA vs 355M）</td></tr>
+<tr><td>条件准确率（数字齐了算对多少）</td><td class="num">≈68.3%</td><td class="num best">74.3%</td><td><b>我们模型侧更强</b>：含容忍 74.3%、严格 71.9%（4B+LoRA vs 355M）</td></tr>
 <tr><td>人类专家</td><td class="num">91.16%</td><td class="num dim">—</td><td>—</td></tr>
 </tbody>
 </table>
@@ -176,7 +176,7 @@
 <p>每题自身的候选单元平均只有 <b>28.5 个</b>（中位 25，最大 94）。我们先 BM25+dense+RRF 粗筛到 24 再重排，几乎没省计算（21,192 vs 25,127 对），却漏掉 4.4% 的金标数字。论文的做法正是"池子小就直接全排"。<span class="dim">（已定位，未实施）</span></p>
 
 <h3>6.5 容量不是瓶颈，取数是</h3>
-<p>早期诊断：失败题中 <b>94.1% 含数字错</b>，算子错仅 2.5%。把取数从模型手里拿走（候选 A 编号 + 只给已核验的数值）后，幻觉数字从 18.2% 降到结构上不可能发生；条件准确率升到 74.3%，<b>高于论文 355M 专用模型的 68.3%</b>。</p>
+<p>早期诊断：失败题中 <b>94.1% 含数字错</b>，算子错仅 2.5%。把取数从模型手里拿走（候选 A 编号 + 只给已核验的数值）后，幻觉数字从 18.2% 降到结构上不可能发生；条件准确率升到 74.3%（含容忍；严格 71.9%），<b>高于论文 355M 专用模型的 68.3%</b>。</p>
 
 <h2>7. 哪些设计可迁移，哪些是 FinQA 专属</h2>
 <table>
@@ -194,7 +194,7 @@
 
 <h2>8. 局限（必须随数字一起报）</h2>
 <ul>
-<li><b>评测集不同</b>：论文 61.24% 报在 test（1,147 题），我们 61.38% 在 dev（883 题），只能说同量级，不能说"超过"。</li>
+<li><b>论文同为 dev 883</b>：FinQANet dev = 61.24/58.86（同一 dev 集；public test 巧合也是 61.24/58.86，摘要 65.05 是 private test）；我们 61.38% 与其同档（+0.14pp），不是"超过"。</li>
 <li><b>聚合类题仍是洼地</b>：35 题（4%）需要 <code>table_sum/average</code>，我们的候选语法没有这个算子，准确率 48.6%。补"行聚合候选"预计 +0.5~0.8pp。</li>
 <li><b>单数据集</b>：没有跨域验证（TAT-QA / AIT-QA / 自家报表）。按第 7 节，直接搬到通用文档会显著退化。</li>
 <li><b>真缺数据 8 个数字</b>：原文（表格 + 正文）里确实没有，任何系统都会错，这部分也包含在论文的 61.24% 里。</li>
