@@ -16,7 +16,7 @@ import l2l3_extract_eval2 as X
 
 DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
 OUT = Path(r"D:/RAG/table_qa/extract_eval")
-FT = os.environ.get("FT_MODEL", r"D:/RAG/table_qa/models/qwen3_reranker_finqa")
+FT = os.environ.get("FT_MODEL", "models/qwen3_reranker_unified")
 TAG = os.environ.get("TAG", "unified")
 INSTRUCT = "Given a financial question, retrieve the table cell that answers it"
 TEMPLATE = ("<|im_start|>system\nJudge whether the Document meets the requirements based on the "
@@ -24,7 +24,7 @@ TEMPLATE = ("<|im_start|>system\nJudge whether the Document meets the requiremen
             "<|im_end|>\n<|im_start|>user\n<Instruct>: {ins}\n<Query>: {q}\n<Document>: {d}"
             "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
 YES, NO = 9693, 2152
-DEPTH = int(os.environ.get("DEPTH", "10"))
+DEPTH = int(os.environ.get("DEPTH", "24"))
 TOP, B = 5, 16
 
 

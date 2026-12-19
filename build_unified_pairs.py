@@ -67,7 +67,7 @@ def main():
         np.save(ep, Et); np.save(qp, Q)
         print(f"  编码完成 {time.time()-t0:.0f}s", flush=True)
     del enc; torch.cuda.empty_cache()
-    Ec = np.load(CACHE / "train_cell_emb.npy")
+    Ec = np.load(CACHE / "train_cell_emb_v2.npy")
     E = np.zeros((len(docs), 1024), dtype=np.float32)
     E[mask] = Et; E[~mask] = Ec
     print("向量就绪", E.shape, flush=True)

@@ -65,12 +65,13 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--max-len", type=int, default=512)
-    ap.add_argument("--out", default="D:/RAG/table_qa/models/qwen3_reranker_finqa")
+    ap.add_argument("--out", default="models/qwen3_reranker_unified")
+    ap.add_argument("--model", default=MODEL)
     ap.add_argument("--pairs", default=str(PAIRS))
     a = ap.parse_args()
 
-    tok = AutoTokenizer.from_pretrained(MODEL)
-    model = AutoModelForCausalLM.from_pretrained(MODEL, torch_dtype=torch.bfloat16,
+    tok = AutoTokenizer.from_pretrained(a.model)
+    model = AutoModelForCausalLM.from_pretrained(a.model, torch_dtype=torch.bfloat16,
                                                  device_map="cuda")
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()

@@ -93,13 +93,13 @@ curl -L -o finqa_train.json https://raw.githubusercontent.com/czyssrs/FinQA/main
 # 2) 依赖
 pip install -r requirements.txt
 
-# 3) reranker 训练数据 + 微调（约 1 小时）
+# 3) reranker 训练数据 + 微调（约 1 小时；当前解析器产出 42,668 对，历史 41,840 对是旧解析器产物）
 python build_unified_pairs.py
-python train_reranker.py --pairs train_data/reranker_pairs_unified.jsonl --epochs 2
+python train_reranker.py --pairs train_data/reranker_pairs_unified.jsonl --epochs 2 --out models/qwen3_reranker_unified
 
 # 4) 生成器训练数据（约 40 分钟）+ LoRA（约 2.5 小时）
 python build_train_data_unified.py
-python train_lora.py --data train_data/train_unified.jsonl --epochs 2
+python train_lora.py --data train_data/train_unified.jsonl --epochs 2 --out models/lora_finqa_v2
 
 # 5) 评测
 python build_unified_candidates.py            # 生成 candidates_unified8.json
