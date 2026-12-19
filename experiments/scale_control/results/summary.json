@@ -1,0 +1,123 @@
+{
+ "experiment": "FinQA dev-883 three-way comparison: baseline (old parser) vs control (current parser, no scale) vs scale (current parser + scale-aware retrieval text/ctx/prompt, both models retrained)",
+ "split": {
+  "train_questions": 6251,
+  "dev_questions": 883,
+  "split_changed": false,
+  "note": "Same official FinQA train/dev ids and same seed/positive-negative sampling as baseline."
+ },
+ "variants": {
+  "baseline": {
+   "note": "results/qwen3_4b_lora_v2.json in this repo",
+   "parser": "old parser (cells from table_ori, truncated to first header row length; 70,888 train cells)",
+   "reranker_pairs": 41840,
+   "reranker": "Qwen3-Reranker-0.6B full FT, 5230 steps, 2002 s (local 16GB)",
+   "sft_samples": 5164,
+   "sft_prompt": "baseline prompt, max_len=768",
+   "lora": "r=16 alpha=32, lr=1e-4, 2 epochs, batch1xaccum8 (local 16GB, 2h28m)",
+   "metrics": {
+    "strict_pct": 61.38,
+    "strict_n": 542,
+    "tol_pct": 62.74,
+    "tol_n": 554,
+    "cov_full": 716,
+    "cov_pct": 81.1,
+    "cond_strict_pct": 71.9,
+    "unparsed": 4
+   }
+  },
+  "control": {
+   "note": "experiments/scale_control/results/control_full_v2.json",
+   "parser": "current parser (cells from cleaned table; multi-level header merge; to_num hardening; 86,019 train cells), NO scale annotation",
+   "reranker_pairs": 42668,
+   "reranker": "Qwen3-Reranker-0.6B full FT, 2 epochs, batch16, lr2e-5, max_len512, 5334 steps, 1473 s, peak 6.8GB (remote 40GB CMP 170HX)",
+   "sft_samples": 5172,
+   "sft_prompt": "baseline prompt (no scale rule/example), max_len=768",
+   "lora": "r=16 alpha=32, lr=1e-4, 2 epochs, batch4xaccum2 (effective batch 8), 1294 steps, 3061 s, loss 0.1865 (remote 40GB)",
+   "metrics": {
+    "strict_pct": 62.17,
+    "strict_n": 549,
+    "tol_pct": 62.97,
+    "tol_n": 556,
+    "cov_full": 719,
+    "cov_pct": 81.4,
+    "cond_strict_pct": 72.9,
+    "unparsed": 4
+   }
+  },
+  "scale": {
+   "note": "experiments/scale_control/results/scale_full_v2.json",
+   "parser": "current parser + scale annotations",
+   "scale_annotations": {
+    "rule": "append ' (amounts in thousands|millions|billions)' to a table-cell unit text and to its candidate ctx when the column header does not already contain the scale word; scale detected from first two rows of table_ori/table or 250 chars of pre_text/post_text",
+    "train_cells_annotated": "57137/86019",
+    "dev_cells_annotated": "8182/12270",
+    "dev_tables_with_detected_scale": "648/883"
+   },
+   "reranker_pairs": 42614,
+   "reranker": "Qwen3-Reranker-0.6B full FT, 2 epochs, batch16, lr2e-5, max_len512, 5328 steps, 1475 s, peak 6.8GB (remote 40GB)",
+   "sft_samples": 5147,
+   "sft_prompt": "scale prompt: rule for const_1000/const_1000000 conversion + Example 3 (divide(A1, const_1000)); ctx includes '(amounts in X)' suffix; max_len=1280 (prompt length median 877 / p95 1014 tokens)",
+   "lora": "r=16 alpha=32, lr=1e-4, 2 epochs, batch4xaccum2 (effective batch 8), max_len=1280, 1288 steps, 4154 s, loss 0.1874, peak 17.6GB (remote 40GB)",
+   "metrics": {
+    "strict_pct": 63.08,
+    "strict_n": 557,
+    "tol_pct": 63.99,
+    "tol_n": 565,
+    "cov_full": 722,
+    "cov_pct": 81.8,
+    "cond_strict_pct": 73.0,
+    "unparsed": 5
+   }
+  }
+ },
+ "flips": {
+  "baseline_to_control": {
+   "gain": 40,
+   "loss": 33,
+   "net": 7
+  },
+  "control_to_scale": {
+   "gain": 46,
+   "loss": 38,
+   "net": 8
+  },
+  "baseline_to_scale": {
+   "gain": 49,
+   "loss": 34,
+   "net": 15
+  }
+ },
+ "mcnemar_exact_p": {
+  "baseline_to_control": 0.4828,
+  "control_to_scale": 0.4452,
+  "baseline_to_scale": 0.1239
+ },
+ "buckets_strict": {
+  "const_1000_questions_34": {
+   "baseline": "5/34",
+   "control": "10/34",
+   "scale": "8/34"
+  },
+  "const_1000000_questions_12": {
+   "baseline": "1/12",
+   "control": "3/12",
+   "scale": "3/12"
+  },
+  "const_100_questions_92": {
+   "baseline": "37/92",
+   "control": "39/92",
+   "scale": "39/92"
+  },
+  "scale_detected_tables_634": {
+   "baseline": "387/634",
+   "control": "395/634",
+   "scale": "393/634"
+  }
+ },
+ "token_length_bug": {
+  "what": "with the scale prompt, prompt+answer length median rose 641 -> 877 tokens (p95 1014). Training with the baseline max_len=768 truncated 88.7% of answer labels to -100 (4,563/5,147 samples had prompt>=768); the first scale adapter scored 53.68% strict and was discarded.",
+  "fix": "retrained the scale LoRA with max_len=1280 (99.98% of samples fully fit): 63.08% strict. Control kept max_len=768 (baseline length distribution: median 643, 5.8% samples prompt>=768)."
+ },
+ "conclusion": "On FinQA dev 883, explicitly modeling the table scale gives no meaningful net gain over the same current parser without scale. Parser retraining accounts for +0.79pp and scale for +0.91pp (McNemar p=0.445, not significant). The 46 questions whose gold programs convert scale (const_1000/const_1000000) went 6/46 -> 13/46 with the parser retrain alone and 11/46 with scale; scale's net +8 questions all come from non-scale questions. 883-question resolution is about +/-2pp."
+}
