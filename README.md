@@ -76,6 +76,7 @@ cell_level_retrieval.py      cell 级检索评测（召回曲线）
 diag_*.py                    归因脚本（召回 vs 重排、池子规模、脏格式）
 samples/                     候选与训练样本示例（各 10 / 50 条）
 results/                     关键实验的逐题输出
+experiments/scale_control/   负结果：scale（量级）标注三档对照（逐题输出 + 复核脚本）
 report/                      汇报材料
 ```
 
@@ -118,7 +119,31 @@ python qwen3_finqa_v4.py --cand extract_eval/candidates_unified8.json \
 5. **容量不是瓶颈**：失败题中 94.1% 含数字错、算子错仅 2.5%；把取数从模型手里拿走（A 编号约束）后，
    条件准确率 74.3%，高于论文 355M 专用模型的 68.3%。
 
-## 6. 局限（随数字一起报）
+## 6. 负结果：专门做 scale（千 / 百万 / 十亿量级）标注没有净收益
+
+FinQA 的表格常在列头写明 `in thousands` / `in millions`，部分金标程序用 `const_1000` /
+`const_1000000` 换算。我们把量级写进检索单元文本、候选 ctx 与 prompt，并因此重训 reranker 和
+LoRA；对照组用**同一当前解析器、但不做任何 scale 标注**（同样重训两个模型），在 dev 883 上对比：
+
+| 变体 | 解析器 | 严格 Exe | 容忍 ±100 | 整题齐备 | 条件准确率 |
+|---|---|---|---|---|---|
+| baseline（旧解析器） | 旧 `table_ori` 截断 | 61.38% | 62.74% | 716 | 71.9% |
+| control（当前解析器，无 scale） | 当前 | 62.17% | 62.97% | 719 | 72.9% |
+| scale（当前解析器 + scale，B 版） | 当前 + scale 标注 | 63.08% | 63.99% | 722 | 73.0% |
+
+- 净效果：解析器重训 **+0.79pp（+7 题，p=0.48）**；**scale 仅 +0.91pp（+8 题，p=0.45，不显著）**；
+  合计 +1.70pp（+15 题，p=0.12）。883 题的分辨率约 ±2pp。
+- 量级换算题（`const_1000` + `const_1000000`，46 题）：baseline 6/46 → control 13/46 → scale 11/46；
+  scale 在量级题上反而少 2 题，它的 +8 题全部来自非量级题（非量级 837 题 536 → 546）。
+  量级题的表观提升应记在"当前解析器重训"（补回旧版整列丢失与脏数字）账上。
+- 教训：scale 版 prompt 明显变长（`prompt+answer` token 中位数 641 → 877，p95 1,014）；沿用
+  `max_len=768` 会把 **88.7%** 样本的答案截成全 `-100` 标签，首版 LoRA 只有 53.68%。按 token
+  分布把 `max_len` 抬到 1280 后才得到 63.08%。
+
+逐题输出、三档拆解与离线复核脚本见 [`experiments/scale_control/`](experiments/scale_control/README.md)
+（`python experiments/scale_control/verify_scale_control.py`；加 `--dev finqa_dev.json` 同时复算分桶）。
+
+## 7. 局限（随数字一起报）
 
 - 论文 61.24% 报在 **test（1,147 题）**，我们 61.38% 在 **dev（883 题）** —— 同量级，不是"超过"。
 - 聚合类题（`table_sum/average`，35 题）只有 48.6%：候选语法里没有整行聚合算子，补"行聚合候选"预计 +0.5~0.8pp。
@@ -126,6 +151,6 @@ python qwen3_finqa_v4.py --cand extract_eval/candidates_unified8.json \
   通用文档需换成"带绑定的事实六元组 + ±1 句上下文"。
 - 8 个金标数字在表格与正文中确实不存在，任何系统都会错。
 
-## 7. 许可
+## 8. 许可
 
 代码 MIT。FinQA 数据集版权归原作者（Chen et al., EMNLP 2021, arXiv:2109.00122），本仓库不重新分发数据。
