@@ -14,8 +14,8 @@ import numpy as np
 import torch
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
-OUT = Path(r"D:/RAG/table_qa/extract_eval")
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+OUT = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
 FT = os.environ.get("FT_MODEL", "models/qwen3_reranker_unified")
 TAG = os.environ.get("TAG", "unified")
 INSTRUCT = "Given a financial question, retrieve the table cell that answers it"

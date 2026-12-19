@@ -15,7 +15,7 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
 TAG = re.compile(r"<[^>]+>")
 FUNCS = {"add": lambda a, b: a + b, "subtract": lambda a, b: a - b,
          "multiply": lambda a, b: a * b, "exp": lambda a, b: a ** b,
@@ -177,7 +177,7 @@ Program:"""
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=r"D:/RAG/table_qa/models/Qwen3-4B-Instruct-2507")
+    ap.add_argument("--model", default=os.environ.get("GEN_BASE", "models/Qwen3-4B-Instruct-2507"))
     ap.add_argument("--n", type=int, default=883)
     ap.add_argument("--offset", type=int, default=0)
     ap.add_argument("--max-new", type=int, default=80)

@@ -14,7 +14,7 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 import qwen3_finqa_v2 as V2
 
-CAND = Path(r"D:/RAG/table_qa/extract_eval/candidates_883.json")
+CAND = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval")) / "candidates_883.json"
 
 FEWSHOT = """Example 1
 Quantities:
@@ -72,7 +72,7 @@ def substitute(prog, cands):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=r"D:/RAG/table_qa/models/Qwen3-4B-Instruct-2507")
+    ap.add_argument("--model", default=os.environ.get("GEN_BASE", "models/Qwen3-4B-Instruct-2507"))
     ap.add_argument("--n", type=int, default=883)
     ap.add_argument("--max-new", type=int, default=80)
     ap.add_argument("--out", default="qwen3_4b_finqa_v4_cands.json")
@@ -82,7 +82,7 @@ def main():
 
     recs = json.loads(Path(a.cand).read_text(encoding="utf-8"))[:a.n]
     dev = {r["id"]: r for r in json.loads(
-        Path(r"D:/RAG/finqa_probe/finqa_dev.json").read_text(encoding="utf-8"))}
+        Path(os.environ.get("FINQA_DEV", "finqa_dev.json")).read_text(encoding="utf-8"))}
     print(f"题目 {len(recs)}", flush=True)
 
     import torch

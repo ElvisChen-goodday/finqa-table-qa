@@ -6,14 +6,15 @@
 - 正样本因此包含"只在正文里出现的数字"（旧版这类题目没有正例）
 输出：train_data/reranker_pairs_unified.jsonl
 """
+import os
 import json, re, time, random
 from pathlib import Path
 import numpy as np
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_train.json")
-CACHE = Path(r"D:/RAG/table_qa/extract_eval")
-OUT = Path(r"D:/RAG/table_qa/train_data/reranker_pairs_unified.jsonl")
+DATA = Path(os.environ.get("FINQA_TRAIN", "finqa_train.json"))
+CACHE = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
+OUT = Path(os.environ.get("FINQA_OUT_DIR", "train_data")) / "reranker_pairs_unified.jsonl"
 POOL, NEG_HARD, NEG_RAND, MAX_POS = 12, 4, 1, 3
 random.seed(0)
 

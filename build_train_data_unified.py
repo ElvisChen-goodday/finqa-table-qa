@@ -19,10 +19,10 @@ import l2l3_extract_eval2 as X
 import qwen3_finqa_v2 as V2
 import qwen3_finqa_v4 as V4
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_train.json")
-CACHE = Path(r"D:/RAG/table_qa/extract_eval")
-OUT = Path(r"D:/RAG/table_qa/train_data/train_unified.jsonl")
-FT = r"D:/RAG/table_qa/models/qwen3_reranker_unified"
+DATA = Path(os.environ.get("FINQA_TRAIN", "finqa_train.json"))
+CACHE = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
+OUT = Path(os.environ.get("FINQA_OUT_DIR", "train_data")) / "train_unified.jsonl"
+FT = os.environ.get("FT_MODEL", "models/qwen3_reranker_unified")
 INSTRUCT = "Given a financial question, retrieve the table cell that answers it"
 TEMPLATE = ("<|im_start|>system\nJudge whether the Document meets the requirements based on the "
             "Query and the Instruct provided. Note that the answer can only be \"yes\" or \"no\"."

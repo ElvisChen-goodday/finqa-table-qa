@@ -2,7 +2,7 @@
 """全参微调 Qwen3-Reranker-0.6B（FinQA cell 选择）。
 
 score = logit("yes") − logit("no")，BCEWithLogitsLoss（不是回归，别用 MSE）。
-用法：python train_reranker.py --epochs 3 --out D:/RAG/table_qa/models/qwen3_reranker_finqa
+用法：python train_reranker.py --epochs 2 --out models/qwen3_reranker_unified
 """
 import argparse, json, os, time, math
 from pathlib import Path
@@ -15,8 +15,8 @@ import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-MODEL = r"D:/RAG/FINRANK/models/Qwen3-Reranker-0.6B"
-PAIRS = Path(r"D:/RAG/table_qa/train_data/reranker_pairs.jsonl")
+MODEL = os.environ.get("RERANK_BASE", "models/Qwen3-Reranker-0.6B")
+PAIRS = Path(os.environ.get("FINQA_OUT_DIR", "train_data")) / "reranker_pairs.jsonl"
 INSTRUCT = "Given a financial question, retrieve the table cell that answers it"
 YES, NO = 9693, 2152
 

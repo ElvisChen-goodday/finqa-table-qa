@@ -18,8 +18,8 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer, Trainer,
                           TrainingArguments, default_data_collator)
 from peft import LoraConfig, get_peft_model, PeftModel
 
-BASE = r"D:/RAG/table_qa/models/Qwen3-4B-Instruct-2507"
-DATA = Path(r"D:/RAG/table_qa/train_data/train.jsonl")
+BASE = os.environ.get("GEN_BASE", "models/Qwen3-4B-Instruct-2507")
+DATA = Path(os.environ.get("FINQA_OUT_DIR", "train_data")) / "train.jsonl"
 
 
 class SFT(Dataset):
@@ -66,7 +66,7 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--max-len", type=int, default=768)
-    ap.add_argument("--out", default="D:/RAG/table_qa/models/lora_finqa")
+    ap.add_argument("--out", default="models/lora_finqa")
     ap.add_argument("--data", default=str(DATA))
     a = ap.parse_args()
 

@@ -13,12 +13,13 @@
   comb@k    两侧合并后覆盖的"全部金标数字"比例（端到端取数能力）
   all@k     全部金标数字都被覆盖的题占比
 """
+import os
 import argparse, json, re
 from pathlib import Path
 import numpy as np
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
-OUTDIR = Path(r"D:/RAG/table_qa/extract_eval")
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+OUTDIR = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
 OUTDIR.mkdir(exist_ok=True)
 
 YEARS = re.compile(r"\b(?:19|20)\d{2}\b")

@@ -107,6 +107,8 @@ python qwen3_finqa_v4.py --cand extract_eval/candidates_unified8.json \
                          --adapter models/lora_finqa_v2
 ```
 
+路径默认相对于当前工作目录；可用环境变量覆盖：`FINQA_DEV`、`FINQA_TRAIN`、`FINQA_EXTRACT_DIR`、`FINQA_OUT_DIR`、`FINQA_RESULTS_DIR`、`FT_MODEL`、`GEN_BASE`、`RERANK_BASE`。
+
 硬件：单卡 16GB（RTX 5070 Ti 实测）。reranker 训练峰值 6.8GB，LoRA 训练峰值 9.5GB。
 
 ## 5. 五条工程发现（比数字更有用）
