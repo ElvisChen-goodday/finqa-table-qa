@@ -75,6 +75,36 @@ Reusing the baseline `max_len=768` truncated **88.7%** of training answers to `-
 above. Control keeps `max_len=768` because its prompt length matches the baseline (median 643,
 5.8% samples with `prompt ≥ 768`).
 
+## Parser delta: baseline (old parser) vs control (current parser), no scale
+
+Run side by side on the official splits (old `l2l3_extract_eval.py` vs current
+`l2l3_extract_eval2.py`; cells kept only when `to_num` returns a number):
+
+| item | dev 883 | train 6,251 |
+|---|---|---|
+| numeric cells, old → current | 9,787 → **12,270** (+2,483, +25.4%) | 70,888 → **86,019** (+15,131, +21.3%) |
+| questions with more cells | 316 / 883 | 2,002 / 6,251 |
+| new cells from restoring columns truncated by a short header row | +2,065 | +11,631 |
+| new cells rescued by hardened `to_num` | +630 | +4,819 |
+| old cells lost because `table` has fewer rows than `table_ori` | −212 (164 questions) | −1,319 |
+| cells present in both but raw/val normalized (`table` vs `table_ori`) | 6,626 | 49,691 |
+| questions whose header string changed | 875 / 883 | 6,111 / 6,251 |
+
+What changed: old parser took both cells and headers from `table_ori`, iterating
+`range(1, min(len(row), len(header_row)))` (a 2-column multi-level header row silently drops every
+later column) and used a simple `to_num`; current parser takes values from the cleaned `table`
+field, sets `ncol = max(len(r) for r in table + table_ori)`, merges the first two `table_ori`
+rows per column into the header, and uses a tiered `to_num` (HTML tags, non-breaking spaces,
+`(1,234)`, `$ -233 ( 233 )`, `1,425-1,500`, `377.0(a)`, dates → None).
+
+Known gaps in the current parser (not fixed here; fixing requires retraining + re-evaluation):
+- **Unconditional two-row header merge.** About 806/883 dev tables have only a single real header
+  row, so the first data value is appended to the column header (e.g. `V/2008/page_17.pdf-1`
+  header becomes `Payments Volume (billions) $2,457`). This affects text quality, not cell values.
+- **Only `table` rows are iterated.** When `table` has fewer rows than `table_ori` (164/883 dev
+  questions), trailing rows' cells disappear: 212 dev / 1,319 train old cells are lost. Iterating
+  the union of rows (falling back to `table_ori` rows) would recover them.
+
 ## Files
 
 | file | content |

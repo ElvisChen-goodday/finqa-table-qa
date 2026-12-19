@@ -154,6 +154,7 @@ LoRA；对照组用**同一当前解析器、但不做任何 scale 标注**（�
 - 单数据集验证，未做跨域（TAT-QA / AIT-QA / 自有报表）。"一句一数字"的切分是 FinQA 专属，
   通用文档需换成"带绑定的事实六元组 + ±1 句上下文"。
 - 8 个金标数字在表格与正文中确实不存在，任何系统都会错。
+- 当前解析器的两个已知缺口：① 无条件合并 `table_ori` 前两行，约 806/883 单行表头表的列头会带出首个数据值（如 Visa `Payments Volume (billions) $2,457`），只影响文本质量不影响数值覆盖；② 只遍历 `table` 行，164/883 dev 题 `table` 行数少于 `table_ori`，比旧版少 212 个可用 cell（train 少 1,319；修列截断 +2,065 / 修 `to_num` +630 后净 +2,483）。详见 `experiments/scale_control/README.md` 的 Parser delta 一节。
 
 ## 8. 许可
 
