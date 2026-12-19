@@ -1,0 +1,21 @@
+name: verify-results
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install minimal parser test dependency
+        run: pip install numpy
+      - name: Parser unit test (to_num)
+        run: python test_to_num.py
+      - name: Verify shipped results against README
+        run: python verify_results.py
+      - name: Verify scale/control three-way evidence
+        run: python experiments/scale_control/verify_scale_control.py

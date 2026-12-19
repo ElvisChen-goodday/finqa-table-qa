@@ -1,4 +1,5 @@
-import json
+import json, os
+from pathlib import Path
 import l2l3_extract_eval2 as X
 
 tests = [
@@ -18,7 +19,11 @@ for s, exp in tests:
         print(f"  FAIL {s!r}: got {got} expect {exp}")
 print(f"to_num 测试：{len(tests)-bad}/{len(tests)} 通过")
 
-dev = json.load(open(r'D:/RAG/finqa_probe/finqa_dev.json', encoding='utf-8'))
+dev_path = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+if not dev_path.exists():
+    print(f"skip dev coverage check (missing {dev_path}; set FINQA_DEV to enable)")
+    raise SystemExit(0 if bad == 0 else 1)
+dev = json.load(open(dev_path, encoding='utf-8'))
 
 
 def cl(a, b):
