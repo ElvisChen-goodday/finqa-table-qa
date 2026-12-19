@@ -1,8 +1,10 @@
+import os
+from pathlib import Path
 import json, re, collections
 import numpy as np
 import l2l3_extract_eval2 as X
 
-recs = json.load(open(r'D:/RAG/finqa_probe/finqa_dev.json', encoding='utf-8'))
+recs = json.load(open(os.environ.get("FINQA_DEV", "finqa_dev.json"), encoding='utf-8'))
 docs, vals, offsets, meta = [], [], [], []
 
 
@@ -29,7 +31,7 @@ for rec in recs:
                 docs.append(s); vals.append(q)
     offsets.append((a, len(docs))); meta.append(X.program_numbers(rec['qa']['program']))
 
-S = np.load(r'D:/RAG/table_qa/extract_eval/unified_scores.npy')
+S = np.load(str(Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval")) / "unified_scores.npy"))
 print("scores", S.shape, "docs", len(docs))
 
 

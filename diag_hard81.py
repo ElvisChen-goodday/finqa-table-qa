@@ -1,7 +1,9 @@
+import os
+from pathlib import Path
 import json, re, collections
 import l2l3_extract_eval2 as X
 
-recs = json.load(open(r'D:/RAG/finqa_probe/finqa_dev.json', encoding='utf-8'))
+recs = json.load(open(os.environ.get("FINQA_DEV", "finqa_dev.json"), encoding='utf-8'))
 TAG = re.compile(r'<[^>]+>')
 FACTORS = [1e-9, 1e-6, 1e-3, 1e3, 1e6, 1e9]
 

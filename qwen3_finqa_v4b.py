@@ -17,12 +17,12 @@ import qwen3_finqa_v2 as V2
 import qwen3_finqa_v4 as V4
 
 CAND = V4.CAND
-DEV = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
+DEV = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=r"D:/RAG/table_qa/models/Qwen3-4B-Instruct-2507")
+    ap.add_argument("--model", default=os.environ.get("GEN_BASE", "models/Qwen3-4B-Instruct-2507"))
     ap.add_argument("--n", type=int, default=883)
     ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--max-new", type=int, default=80)

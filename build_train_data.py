@@ -12,6 +12,7 @@
 
 用法：python build_train_data.py --split both
 """
+import os
 import argparse, json, re, time
 from pathlib import Path
 import numpy as np
@@ -19,8 +20,8 @@ import l2l3_extract_eval2 as X
 import qwen3_finqa_v2 as V2
 import qwen3_finqa_v4 as V4
 
-OUT = Path(r"D:/RAG/table_qa/train_data"); OUT.mkdir(exist_ok=True)
-CACHE = Path(r"D:/RAG/table_qa/extract_eval")
+OUT = Path(os.environ.get("FINQA_OUT_DIR", "train_data")); OUT.mkdir(exist_ok=True)
+CACHE = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
 INSTRUCT = "Given a financial question, retrieve the table cell that answers it"
 N_CELL, N_PARA, CE_CELL, CE_PARA, MAX_CAND = 5, 3, 10, 5, 12
 BATCH = 8
@@ -92,7 +93,7 @@ def build_split(path, tag):
     # 3) 每题：dense 粗排 + BM25 → RRF → 重排
     from rank_bm25 import BM25Okapi
     from sentence_transformers import CrossEncoder
-    ce = CrossEncoder(r"D:/RAG/FINRANK/models/Qwen3-Reranker-0.6B", device="cuda", max_length=1024)
+    ce = CrossEncoder(os.environ.get("RERANK_BASE", "models/Qwen3-Reranker-0.6B"), device="cuda", max_length=1024)
 
     co = np.cumsum([0] + [len(p[0]) for p in packs])
     po = np.cumsum([0] + [len(p[1]) for p in packs])
@@ -218,6 +219,6 @@ if __name__ == "__main__":
     ap.add_argument("--split", default="both", choices=["train", "dev", "both"])
     a = ap.parse_args()
     if a.split in ("dev", "both"):
-        build_split(r"D:/RAG/finqa_probe/finqa_dev.json", "dev")
+        build_split(os.environ.get("FINQA_DEV", "finqa_dev.json"), "dev")
     if a.split in ("train", "both"):
-        build_split(r"D:/RAG/finqa_probe/finqa_train.json", "train")
+        build_split(os.environ.get("FINQA_TRAIN", "finqa_train.json"), "train")

@@ -16,7 +16,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 import qwen3_finqa_v4 as V4
 
-MODEL = r"D:/RAG/table_qa/models/Qwen3-4B-Instruct-2507"
+MODEL = os.environ.get("GEN_BASE", "models/Qwen3-4B-Instruct-2507")
 cands = json.loads(V4.CAND.read_text(encoding="utf-8"))[:8]
 prompts = [V4.FEWSHOT + V4.PROMPT.format(cands=V4.render_cands(c["cands"]), q=c["q"])
            for c in cands]

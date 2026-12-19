@@ -1,7 +1,9 @@
+import os
+from pathlib import Path
 import json, re
 import l2l3_extract_eval2 as X
 
-recs = json.load(open(r'D:/RAG/finqa_probe/finqa_dev.json', encoding='utf-8'))
+recs = json.load(open(os.environ.get("FINQA_DEV", "finqa_dev.json"), encoding='utf-8'))
 
 
 def sents(t):

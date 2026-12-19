@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
-OUT = Path(r"D:/RAG/table_qa/extract_eval")
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+OUT = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
 TOP_CELLS, MAX_TEXT = 5, 99
 
 

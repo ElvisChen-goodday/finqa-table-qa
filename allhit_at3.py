@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """用已缓存的重排分数，算"top-3 cell 里金标数字全部命中"的题占比（全中率）。
 不重新检索、不跑 GPU。"""
+import os
 import json
 from pathlib import Path
 import numpy as np
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
-CF = Path(r"D:/RAG/table_qa/extract_eval")
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+CF = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
 
 recs = json.loads(DATA.read_text(encoding="utf-8"))
 meta, rbank = [], []

@@ -1,8 +1,10 @@
+import os
+from pathlib import Path
 import json
 
-A = {r['id']: r for r in json.load(open(r'D:/RAG/table_qa/qwen3_4b_lora_top5ft.json', encoding='utf-8'))}
-B = {r['id']: r for r in json.load(open(r'D:/RAG/table_qa/qwen3_4b_lora_tonum8.json', encoding='utf-8'))}
-dev = {r['id']: r for r in json.load(open(r'D:/RAG/finqa_probe/finqa_dev.json', encoding='utf-8'))}
+A = {r['id']: r for r in json.load(open(str(Path(os.environ.get("FINQA_RESULTS_DIR", "results")) / "qwen3_4b_lora_top5ft.json"), encoding='utf-8'))}
+B = {r['id']: r for r in json.load(open(str(Path(os.environ.get("FINQA_RESULTS_DIR", "results")) / "qwen3_4b_lora_tonum8.json"), encoding='utf-8'))}
+dev = {r['id']: r for r in json.load(open(os.environ.get("FINQA_DEV", "finqa_dev.json"), encoding='utf-8'))}
 
 both_cov = [i for i in B if B[i]['cov_full'] and A[i]['cov_full']]
 new_cov = [i for i in B if B[i]['cov_full'] and not A[i]['cov_full']]

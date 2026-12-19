@@ -12,9 +12,9 @@ from pathlib import Path
 import numpy as np
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
-OUT = Path(r"D:/RAG/table_qa/extract_eval")
-QWEN = r"D:/RAG/FINRANK/models/Qwen3-Reranker-0.6B"
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+OUT = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
+QWEN = os.environ.get("RERANK_BASE", "models/Qwen3-Reranker-0.6B")
 CE_DEPTH = 10
 BATCH = 8
 INSTRUCT = "Given a financial question, retrieve the table cell that answers it"

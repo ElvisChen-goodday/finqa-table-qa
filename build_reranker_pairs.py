@@ -11,14 +11,15 @@
 
 输出：train_data/reranker_pairs.jsonl
 """
+import os
 import json, time, random
 from pathlib import Path
 import numpy as np
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_train.json")
-CACHE = Path(r"D:/RAG/table_qa/extract_eval")
-OUT = Path(r"D:/RAG/table_qa/train_data/reranker_pairs.jsonl")
+DATA = Path(os.environ.get("FINQA_TRAIN", "finqa_train.json"))
+CACHE = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
+OUT = Path(os.environ.get("FINQA_OUT_DIR", "train_data")) / "reranker_pairs.jsonl"
 POOL, NEG_HARD, NEG_RAND, MAX_POS = 12, 4, 2, 4
 random.seed(0)
 

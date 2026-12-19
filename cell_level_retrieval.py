@@ -9,13 +9,14 @@
 流程：BM25 + BGE-M3 dense → RRF → bge-reranker-v2-m3 重排 → 取 top-k cell。
 指标：数字级覆盖、全中率、部分命中、全未命中（k=1/3/5/10）。
 """
+import os
 import json, time
 from pathlib import Path
 import numpy as np
 import l2l3_extract_eval2 as X
 
-DATA = Path(r"D:/RAG/finqa_probe/finqa_dev.json")
-OUT = Path(r"D:/RAG/table_qa/extract_eval")
+DATA = Path(os.environ.get("FINQA_DEV", "finqa_dev.json"))
+OUT = Path(os.environ.get("FINQA_EXTRACT_DIR", "extract_eval"))
 OUT.mkdir(exist_ok=True)
 CE_DEPTH = 10
 BATCH = 32
