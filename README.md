@@ -77,7 +77,7 @@ qwen3_finqa_v4.py            推理 + 判分（严格 / 容忍 ×1/×100/0.01 �
 cell_level_retrieval.py      cell 级检索评测（召回曲线）
 diag_*.py                    归因脚本（召回 vs 重排、池子规模、脏格式）
 samples/                     候选与训练样本示例（各 10 / 50 条）
-results/                     关键实验的逐题输出
+results/                     全部 8 个阶段的逐题输出（§1 表每一行）
 experiments/scale_control/   负结果：scale（量级）标注三档对照（逐题输出 + 复核脚本）
 report/                      汇报材料
 ```
