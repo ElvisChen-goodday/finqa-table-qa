@@ -1,161 +1,195 @@
 # finqa-table-qa
 
-在 **FinQA**（财报表格 + 正文的数值推理，需输出可执行程序）上，用 **Qwen3-4B-Instruct + LoRA** 自建
-"解析 → 单元化 → 检索/重排 → 候选约束 → 程序生成 → 执行判分"全链路，
-**dev 883 题严格 exe acc 61.38%**，与论文 FinQANet 的 61.24% 同档（同一 dev 883 集；+0.14pp 在统计上无意义，不是“超过”）。
+End-to-end table QA on **FinQA** (financial tables + text, answer = an executable program) with a
+self-built **parse → unitize → retrieve/rerank → candidate-constrained → generate → execute/score**
+pipeline built on **Qwen3-4B-Instruct + LoRA**.
 
-> End-to-end table QA on FinQA with a Qwen3-4B + LoRA generator and a self-built retrieval layer.
-> Strict exe acc **61.38%** on dev 883 — on par with the paper's FinQANet 61.24% on the same dev 883 split (+0.14 pp, not statistically meaningful).
+**Strict exe acc on dev 883: 61.38%** — on par with the paper's FinQANet 61.24% on the same dev 883
+split (+0.14 pp, not statistically meaningful).
 
 ---
 
-## 1. 成绩（官方严格 exe acc 口径，dev 883）
+## 1. Results (official strict exe acc, dev 883)
 
-| 阶段 | 严格 Exe | 容忍（×1/×100/×0.01） | 整题齐备 | 条件准确率 |
+| Stage | Strict exe | Tolerant (×1/×100/×0.01) | cov_full | Conditional acc |
 |---|---|---|---|---|
-| 句子版事实（FinQA 原协议，给 gold 行，未训练） | 18.80% | 40.32% | 90.8% | 48.9% |
-| cell 级候选（5 条，未训练） | 14.72% | 33.52% | 68.6% | 48.2% |
-| + LoRA（4,217 样本） | 53.23% | 54.47% | 68.6% | **75.6%** |
-| + 微调 reranker | 55.83% | 56.74% | 73.0% | 74.4% |
-| + 统一池（cell + 正文句） | 55.38% | 56.29% | 75.3% | 72.6% |
-| + 修复多级表头切列 | 57.87% | 58.66% | 76.8% | 73.0% |
-| + 修复数值格式解析 | 59.23% | 60.02% | 81.1% | 71.1% |
-| **+ 用新候选重训 adapter** | **61.38%** | **62.74%** | 81.1% | 74.3% |
+| Sentence facts (FinQA protocol, gold rows given, untrained) | 18.80% | 40.32% | 90.8% | 48.9% |
+| Cell-level candidates (top-5, untrained) | 14.72% | 33.52% | 68.6% | 48.2% |
+| + LoRA (4,217 samples) | 53.23% | 54.47% | 68.6% | **75.6%** |
+| + fine-tuned reranker | 55.83% | 56.74% | 73.0% | 74.4% |
+| + unified pool (cells + text sentences) | 55.38% | 56.29% | 75.3% | 72.6% |
+| + multi-level header fix | 57.87% | 58.66% | 76.8% | 73.0% |
+| + dirty-number `to_num` fix | 59.23% | 60.02% | 81.1% | 71.1% |
+| **+ adapter retrained on new candidates** | **61.38%** | **62.74%** | 81.1% | 74.3% |
 
-口径：严格 = `round(x,5) == exe_ans`；“容忍”= 在因子 `f∈{1, 100, 0.01}` 之一、相对误差 `1e-4` 内命中（吸收百分号约定差异，不是 ±100 绝对误差）；条件准确率 = cov_full 题内命中率，含容忍 532/716 = 74.3%，仅严格 515/716 = 71.9%；cov_full 716/883 = 81.1%（有金标数字的 845 题中 84.7%）。
+Metrics: strict = `round(x,5) == exe_ans`; "tolerant" = matches at any factor
+`f ∈ {1, 100, 0.01}` within `1e-4` relative error (this absorbs percent-convention differences; it
+is **not** an absolute ±100 tolerance). Conditional accuracy = hit rate inside `cov_full`
+(questions whose required numbers are all in the candidate list): tolerant 532/716 = 74.3%, strict
+515/716 = 71.9%. `cov_full` = 716/883 = 81.1% (84.7% of the 845 questions that have required
+numbers).
 
-与论文对照：
+Comparison with the paper:
 
-| 指标 | 论文 FinQANet | 本项目 |
+| Metric | FinQANet | This project |
 |---|---|---|
-| 端到端 Exe | 61.24%（dev 883） | **61.38%**（dev 883） |
-| 给 gold 事实 | 70.00% | — |
-| 数字级召回 @k=3 | **89.66%** | 79.6% |
-| 数字级召回 @k=8 | 未报告 | **90.0%** |
-| 条件准确率 | ≈68.3% | **74.3%**（含容忍；严格 71.9%） |
-| 人类专家 | 91.16% | — |
+| End-to-end exe | 61.24% (dev 883) | **61.38%** (dev 883) |
+| Gold facts given | 70.00% | — |
+| Numeric recall @k=3 | **89.66%** | 79.6% |
+| Numeric recall @k=8 | not reported | **90.0%** |
+| Conditional acc | ≈68.3% | **74.3%** (incl. tolerant; strict 71.9%) |
+| Human expert | 91.16% | — |
 
-**结论**：检索弱 7–10pp（同名额），模型强 6pp，端到端打平。
+**Conclusion**: retrieval is 7–10 pp weaker at equal candidate budget, the generator is ~6 pp
+stronger, and end-to-end they tie. FinQANet dev 883 = 61.24/58.86 (same dev set; public test
+coincidentally also 61.24/58.86; the abstract's 65.05 is private test).
 
-## 2. 架构
-
-```
-① 解析        用清洗版 table 取单元格；table_ori 前两行合并出多级表头；
-              to_num 兜住 51.2% / $ -233 ( 233 ) / (1,234) / 非断空格 / 377.0(a)
-       ↓
-② 单元化      表格 cell → "the {行标签} of {列头} is {值}"；正文 → 一句一数字
-              dev 共 25,127 个单元，平均 28.5 个/题
-       ↓
-③ 召回        BM25 + BAAI/bge-m3(568M) → RRF → 池深 24
-              （实测：每题池子只有 28.5 个单元，这一层是负收益，见 §5）
-       ↓
-④ 重排        Qwen3-Reranker-0.6B（cross-encoder，score = logit(yes) − logit(no)）
-              41,840 对（11,739 正 / 30,101 负）微调 2 epoch → 取 top-8
-       ↓
-⑤ 候选模板    A1 = 637 [table | American Express | Payments Volume = 637]
-              模型只能引用 A 编号，不许写裸数字 → 结构上消灭幻觉数字
-       ↓
-⑥ 生成        Qwen3-4B-Instruct-2507 + LoRA（r=16, α=32, 33M 可训练参数=0.8%）
-              5,164 条样本 × 2 epoch，prompt 部分 label 全 -100
-       ↓
-⑦ 执行判分    宽容执行器（A→值、#N、const_N、中缀）→ round(x,5)==exe_ans
-```
-
-详细报告：[`report/finqa_report.html`](report/finqa_report.html)、[`report/finqa_report.pdf`](report/finqa_report.pdf)
-
-## 3. 目录
+## 2. Architecture
 
 ```
-l2l3_extract_eval2.py        解析 + 单元化 + to_num（核心，多处复用）
-build_unified_candidates.py  统一池 → 重排 → top-k 候选（推断入口）
-build_unified_pairs.py       reranker 训练对（gold 引用即正样本，零人工标注）
-train_reranker.py            Qwen3-Reranker 全参微调（BCE on logit(yes)-logit(no)）
-build_train_data_unified.py  与推理同构的 SFT 数据（含执行校验）
-train_lora.py                Qwen3-4B LoRA 训练（只学 answer 部分）
-qwen3_finqa_v2.py            宽容执行器（A/#N/const/%）+ gold 构造
-qwen3_finqa_v4.py            推理 + 判分（严格 / 容忍 ×1/×100/0.01 双口径）
-cell_level_retrieval.py      cell 级检索评测（召回曲线）
-diag_*.py                    归因脚本（召回 vs 重排、池子规模、脏格式）
-samples/                     候选与训练样本示例（各 10 / 50 条）
-results/                     全部 8 个阶段的逐题输出（§1 表每一行）
-experiments/scale_control/   负结果：scale（量级）标注三档对照（逐题输出 + 复核脚本）
-report/                      汇报材料
+① Parse       cells from cleaned `table`; merge the first two `table_ori` rows into multi-level
+              headers; to_num handles 51.2% / $ -233 ( 233 ) / (1,234) / NBSP / 377.0(a)
+       ↓
+② Unitize     table cell → "the {row label} of {column header} is {value}"; text → one number
+              per sentence; dev pool 25,127 units (28.5 per question on average)
+       ↓
+③ Recall      BM25 + BAAI/bge-m3(568M) → RRF → pool depth 24
+              (measured negative at this pool size; see finding 4)
+       ↓
+④ Rerank      Qwen3-Reranker-0.6B (cross-encoder, score = logit(yes) − logit(no))
+              fine-tuned 2 epochs on 41,840 pairs (11,739 pos / 30,101 neg) → top-8
+       ↓
+⑤ Candidates  A1 = 637 [table | American Express | Payments Volume = 637]
+              the model may cite only A ids, never a raw number → hallucinated numbers
+              are structurally impossible
+       ↓
+⑥ Generate    Qwen3-4B-Instruct-2507 + LoRA (r=16, α=32, 33M trainable = 0.8%)
+              5,164 samples × 2 epochs, labels -100 on prompt tokens
+       ↓
+⑦ Execute     tolerant executor (A → value, #N, const_N, infix) → round(x,5) == exe_ans
 ```
 
-## 4. 复现
+Full report: [`report/finqa_report.html`](report/finqa_report.html), [`report/finqa_report.pdf`](report/finqa_report.pdf)
+
+## 3. Layout
+
+```
+l2l3_extract_eval2.py        parser + unitizer + to_num (core, reused everywhere)
+build_unified_candidates.py  unified pool → rerank → top-k candidates (inference entry point)
+build_unified_pairs.py       reranker training pairs (gold-cited = positive, no manual labels)
+train_reranker.py            Qwen3-Reranker full fine-tune (BCE on logit(yes)-logit(no))
+build_train_data_unified.py  inference-identical SFT data (with execution check)
+train_lora.py                Qwen3-4B LoRA training (answer tokens only)
+qwen3_finqa_v2.py            tolerant executor (A/#N/const/%) + gold construction
+qwen3_finqa_v4.py            inference + scoring (strict / tolerant ×1/×100/0.01)
+cell_level_retrieval.py      cell-level retrieval evaluation (recall curves)
+diag_*.py                    attribution scripts (recall vs rerank, pool size, dirty format)
+samples/                     candidate and training samples (10 / 50 rows)
+results/                     per-question outputs for all 8 stages (one per row of §1)
+experiments/scale_control/   negative result: scale (thousands/millions) three-way comparison
+report/                      report artifacts
+```
+
+## 4. Reproduce
 
 ```bash
-# 1) 取数据（不随仓库分发）
+# 1) data (not redistributed)
 curl -L -o finqa_dev.json   https://raw.githubusercontent.com/czyssrs/FinQA/main/dataset/dev.json
 curl -L -o finqa_train.json https://raw.githubusercontent.com/czyssrs/FinQA/main/dataset/train.json
-# 国内网络：加 -x http://127.0.0.1:18081
 
-# 2) 依赖
+# 2) dependencies
 pip install -r requirements.txt
 
-# 3) reranker 训练数据 + 微调（约 1 小时；当前解析器产出 42,668 对，历史 41,840 对是旧解析器产物）
+# 3) reranker pairs + fine-tune (~1 h; the current parser yields 42,668 pairs; the historical
+#    41,840 pairs were built with the old parser)
 python build_unified_pairs.py
 python train_reranker.py --pairs train_data/reranker_pairs_unified.jsonl --epochs 2 --out models/qwen3_reranker_unified
 
-# 4) 生成器训练数据（约 40 分钟）+ LoRA（约 2.5 小时）
+# 4) generator SFT data (~40 min) + LoRA (~2.5 h)
 python build_train_data_unified.py
 python train_lora.py --data train_data/train_unified.jsonl --epochs 2 --out models/lora_finqa_v2
 
-# 5) 评测
-python build_unified_candidates.py            # 生成 candidates_unified8.json
+# 5) evaluate
+python build_unified_candidates.py            # writes candidates_unified8.json
 python qwen3_finqa_v4.py --cand extract_eval/candidates_unified8.json \
                          --adapter models/lora_finqa_v2
 ```
 
-路径默认相对于当前工作目录；可用环境变量覆盖：`FINQA_DEV`、`FINQA_TRAIN`、`FINQA_EXTRACT_DIR`、`FINQA_OUT_DIR`、`FINQA_RESULTS_DIR`、`FT_MODEL`、`GEN_BASE`、`RERANK_BASE`。
+Paths default relative to the current working directory and can be overridden via env vars:
+`FINQA_DEV`, `FINQA_TRAIN`, `FINQA_EXTRACT_DIR`, `FINQA_OUT_DIR`, `FINQA_RESULTS_DIR`, `FT_MODEL`,
+`GEN_BASE`, `RERANK_BASE`.
 
-硬件：单卡 16GB（RTX 5070 Ti 实测）。reranker 训练峰值 6.8GB，LoRA 训练峰值 9.5GB。
+Hardware: a single 16 GB GPU (RTX 5070 Ti measured). Reranker training peak 6.8 GB, LoRA training
+peak 9.5 GB.
 
-## 5. 五条工程发现（比数字更有用）
+## 5. Five engineering findings (more useful than the headline number)
 
-1. **解析 bug 值 3.86pp**：`table_ori` 多级表头只有 2 列时按它截断会整列丢数（如 338,240）；
-   脏数值格式（`51.2%`、`$ -233 ( 233 )`、非断空格）被整格丢弃。修这两处，整题齐备 75.3%→81.1%。
-2. **候选分布一改，adapter 必失配**：同一 adapter、格式不变、只换候选内容，613 题上掉 4.4pp；
-   用新候选重训后收回并净赚 2.15pp。**换检索器必须重训生成器。**
-3. **百分号约定是"假差距"**：金标程序只有 7.8%(train)/10.4%(dev) 用 `const_100`，整体是"不换算"；
-   未训练模型套自己的先验（问百分比就 ×100）→ 严格与容忍口径差 18.8pp，训练后收敛到 1.4pp。
-4. **RRF 粗筛在本题规模是负收益**：每题池子仅 28.5 个单元，粗筛到 24 只省 15% 计算却漏 4.4% 金标数字。
-5. **容量不是瓶颈**：失败题中 94.1% 含数字错、算子错仅 2.5%；把取数从模型手里拿走（A 编号约束）后，
-   条件准确率 74.3%（含容忍；严格 71.9%），高于论文 355M 专用模型的 68.3%。
+1. **Parser bugs were worth 3.86 pp**: truncating `table_ori` rows to the first header row dropped
+   entire columns when a multi-level header row had only 2 cells (e.g. 338,240); dirty numeric
+   formats (`51.2%`, `$ -233 ( 233 )`, NBSP) were dropped wholesale. Fixing both took `cov_full`
+   from 75.3% to 81.1%.
+2. **Change the candidate distribution and the adapter must be retrained**: the same adapter,
+   same format, only different candidate content lost 4.4 pp on 613 shared questions; retraining on
+   the new candidates recovered it and netted +2.15 pp. **A new retriever requires a new
+   generator.**
+3. **The percent convention is a "fake gap"**: only 7.8% (train) / 10.4% (dev) of gold programs use
+   `const_100` — the dataset does not rescale by default. An untrained model applies its own prior
+   (×100 whenever asked for a percentage) → strict vs tolerant gap of 18.8 pp; after training it
+   shrinks to 1.4 pp.
+4. **RRF coarse pruning is a negative at this pool size**: with only 28.5 units per question,
+   pruning to 24 saves 15% compute but misses 4.4% of gold numbers.
+5. **Capacity is not the bottleneck**: 94.1% of failures contain a wrong number, only 2.5% a wrong
+   operator; after moving number selection out of the model (A-id constraint), conditional accuracy
+   is 74.3% (incl. tolerant; strict 71.9%), above the paper's 355M task-specific 68.3%.
 
-## 6. 负结果：专门做 scale（千 / 百万 / 十亿量级）标注没有净收益
+## 6. Negative result: explicit scale (thousands / millions / billions) annotations give no net gain
 
-FinQA 的表格常在列头写明 `in thousands` / `in millions`，部分金标程序用 `const_1000` /
-`const_1000000` 换算。我们把量级写进检索单元文本、候选 ctx 与 prompt，并因此重训 reranker 和
-LoRA；对照组用**同一当前解析器、但不做任何 scale 标注**（同样重训两个模型），在 dev 883 上对比：
+FinQA tables often state `in thousands` / `in millions` in a column header, and some gold programs
+convert with `const_1000` / `const_1000000`. We put the scale into the retrieval unit text, the
+candidate ctx and the prompt, and retrained both the reranker and LoRA accordingly. The control
+uses the **same current parser without any scale annotation** and retrains both models the same
+way; comparison on dev 883:
 
-| 变体 | 解析器 | 严格 Exe | 容忍（×1/×100/×0.01） | 整题齐备 | 条件准确率 |
+| Variant | Parser | Strict exe | Tolerant (×1/×100/×0.01) | cov_full | Conditional acc |
 |---|---|---|---|---|---|
-| baseline（旧解析器） | 旧 `table_ori` 截断 | 61.38% | 62.74% | 716 | 71.9% |
-| control（当前解析器，无 scale） | 当前 | 62.17% | 62.97% | 719 | 72.9% |
-| scale（当前解析器 + scale，B 版） | 当前 + scale 标注 | 63.08% | 63.99% | 722 | 73.0% |
+| baseline (old parser) | old `table_ori` truncation | 61.38% | 62.74% | 716 | 71.9% |
+| control (current parser, no scale) | current | 62.17% | 62.97% | 719 | 72.9% |
+| scale (current parser + scale, variant B) | current + scale annotations | 63.08% | 63.99% | 722 | 73.0% |
 
-- 净效果：解析器重训 **+0.79pp（+7 题，p=0.48）**；**scale 仅 +0.91pp（+8 题，p=0.45，不显著）**；
-  合计 +1.70pp（+15 题，p=0.12）。883 题的分辨率约 ±2pp。
-- 量级换算题（`const_1000` + `const_1000000`，46 题）：baseline 6/46 → control 13/46 → scale 11/46；
-  scale 在量级题上反而少 2 题，它的 +8 题全部来自非量级题（非量级 837 题 536 → 546）。
-  量级题的表观提升应记在"当前解析器重训"（补回旧版整列丢失与脏数字）账上。
-- 教训：scale 版 prompt 明显变长（`prompt+answer` token 中位数 641 → 877，p95 1,014）；沿用
-  `max_len=768` 会把 **88.7%** 样本的答案截成全 `-100` 标签，首版 LoRA 只有 53.68%。按 token
-  分布把 `max_len` 抬到 1280 后才得到 63.08%。
+- Net effects: parser retrain **+0.79 pp (+7 q, p=0.48)**; **scale only +0.91pp (+8 q, p=0.45,
+  not significant)**; total +1.70 pp (+15 q, p=0.12). Resolution at n=883 is about ±2 pp.
+- Scale-conversion questions (`const_1000` + `const_1000000`, 46 q): baseline 6/46 → control 13/46
+  → scale 11/46; scale is 2 questions *worse* on the very questions it targets, and its +8 net
+  questions all come from non-scale questions (non-scale 837 q: 536 → 546). The apparent gain on
+  scale questions belongs to the current-parser retrain (restored columns + dirty numbers).
+- Lesson: the scale prompt is much longer (`prompt+answer` tokens median 641 → 877, p95 1,014);
+  reusing `max_len=768` truncates **88.7%** of training answers to all-`-100` labels and the first
+  LoRA scored only 53.68%; raising `max_len` to 1280 yields 63.08%.
 
-逐题输出、三档拆解与离线复核脚本见 [`experiments/scale_control/`](experiments/scale_control/README.md)
-（`python experiments/scale_control/verify_scale_control.py`；加 `--dev finqa_dev.json` 同时复算分桶）。
+Per-question outputs, three-way breakdown and an offline verifier:
+[`experiments/scale_control/`](experiments/scale_control/README.md)
+(`python experiments/scale_control/verify_scale_control.py`; add `--dev finqa_dev.json` to also
+recompute buckets).
 
-## 7. 局限（随数字一起报）
+## 7. Limitations (report alongside the number)
 
-- 论文 61.24/58.86 报在 **FinQA dev 883**（同一评测集；public test 巧合同为 61.24/58.86，摘要 65.05 才是 private test）；我们 61.38% 与其同档（+0.14pp），不是"超过"。
-- 聚合类题（`table_sum/average`，35 题）只有 48.6%：候选语法里没有整行聚合算子，补"行聚合候选"预计 +0.5~0.8pp。
-- 单数据集验证，未做跨域（TAT-QA / AIT-QA / 自有报表）。"一句一数字"的切分是 FinQA 专属，
-  通用文档需换成"带绑定的事实六元组 + ±1 句上下文"。
-- 8 个金标数字在表格与正文中确实不存在，任何系统都会错。
-- 当前解析器的两个已知缺口：① 无条件合并 `table_ori` 前两行，约 806/883 单行表头表的列头会带出首个数据值（如 Visa `Payments Volume (billions) $2,457`），只影响文本质量不影响数值覆盖；② 只遍历 `table` 行，164/883 dev 题 `table` 行数少于 `table_ori`，比旧版少 212 个可用 cell（train 少 1,319；修列截断 +2,065 / 修 `to_num` +630 后净 +2,483）。详见 `experiments/scale_control/README.md` 的 Parser delta 一节。
+- The paper's 61.24/58.86 is on **FinQA dev 883** (same evaluation set; public test happens to be
+  the same 61.24/58.86, while the abstract's 65.05 is private test); our 61.38% is on par
+  (+0.14 pp), not "better than".
+- Aggregation questions (`table_sum/average`, 35 q) are only 48.6%: the candidate grammar has no
+  whole-row aggregation operator; adding "row-aggregate candidates" is estimated at +0.5–0.8 pp.
+- One dataset only, no cross-domain check (TAT-QA / AIT-QA / proprietary statements). "One number
+  per sentence" is FinQA-specific; general documents need bound fact tuples + ±1 sentence context.
+- Eight gold numbers truly do not exist in the table or text; any system gets them wrong.
+- Two known gaps in the current parser: (1) it unconditionally merges the first two `table_ori`
+  rows, so on ~806/883 single-header tables the first data value is appended to the column header
+  (e.g. Visa `Payments Volume (billions) $2,457`); this hurts text quality but not cell coverage.
+  (2) it iterates only `table` rows; 164/883 dev questions have fewer rows in `table` than in
+  `table_ori`, losing 212 old-available cells (1,319 in train; net +2,483 after +2,065 from column
+  restoration and +630 from `to_num`). See the Parser delta section of
+  `experiments/scale_control/README.md`.
 
-## 8. 许可
+## 8. License
 
-代码 MIT。FinQA 数据集版权归原作者（Chen et al., EMNLP 2021, arXiv:2109.00122），本仓库不重新分发数据。
+Code: MIT. The FinQA dataset belongs to its original authors (Chen et al., EMNLP 2021,
+arXiv:2109.00122) and is not redistributed here.
